@@ -8,7 +8,7 @@
   const pageSize = 20;
   let preferredTab = "sources";
 
-  function fromStatic(catalog, nodeID, year) {
+  function fromStatic(catalog, nodeID, year, sourceType) {
     const nodes = catalog.nodes, byID = new Map(nodes.map((n, i) => [n.id, i]));
     const children = nodes.filter((n) => n.parent === nodeID);
     const topics = (children.length ? children : [nodes[byID.get(nodeID)]]).map((n) => [n.id, n.label]);
@@ -21,6 +21,7 @@
     });
     const grouped = new Map();
     for (const volume of catalog.venues) {
+      if (!AtlasVenues.matches(volume.venue,sourceType)) continue;
       if (year && String(volume.year) !== String(year)) continue;
       if (!grouped.has(volume.venue)) grouped.set(volume.venue, new Map());
       const counts = grouped.get(volume.venue);
@@ -261,6 +262,8 @@
       icon("left") + '</button><span data-page></span><button type="button" class="page-btn" data-step="1" aria-label="下一页关联论文">' + icon("right") + "</button></div></footer>";
     document.body.append(dialog);
     const body = dialog.querySelector(".sv-dialog-body");
+    const selection=document.createElement("div");body.before(selection);
+    window.AtlasSelection?.scopeControl(selection,flow.cells.map(cell=>({venue:cell.venue,year:route.year,node:cell.id})),flow.count);
     const before = dialog.querySelector('[data-step="-1"]'), after = dialog.querySelector('[data-step="1"]');
     let page = 1, loading = false;
     const close = () => { if (dialog.open) dialog.close(); };
@@ -447,10 +450,10 @@
     async function load() {
       try {
         const raw = Array.isArray(catalog.nodes) && catalog.venues.every((v) => Array.isArray(v.leaves))
-          ? fromStatic(catalog, node.id, route.year)
+          ? fromStatic(catalog, node.id, route.year, route.sourceType)
           : await getJSON("source-relations", { year: route.year, node: node.id }, signal);
         if (signal.aborted) return;
-        const data = summarize(raw);
+        const data = summarize({...raw, rows:raw.rows.filter(r=>AtlasVenues.matches(r[0],route.sourceType)).map(([v,k,n])=>[AtlasVenues.label(v),k,n])});
         if (data.sources.length) showSourceCloud(options, data, pane, holder, date, name);
         else pane.innerHTML = '<p class="sv-status">当前年份和主题没有收录论文。</p>';
       } catch (err) {

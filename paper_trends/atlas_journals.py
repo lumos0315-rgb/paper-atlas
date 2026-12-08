@@ -14,10 +14,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
@@ -460,7 +460,14 @@ def main(argv=None):
             for s in selected
             if s["scope"] == "focus"
             or s["venue"]
-            in ("Science Robotics", "Nature Machine Intelligence", "npj Robotics")
+            in (
+                "Science Robotics",
+                "Nature Machine Intelligence",
+                "npj Robotics",
+                "Science Bulletin",
+                "Nature Geoscience",
+                "AGU-GRL",
+            )
         ]
     with closing(database(a.folder)) as db:
         db.execute("pragma journal_mode=WAL")

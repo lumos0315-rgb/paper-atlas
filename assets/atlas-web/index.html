@@ -13,10 +13,14 @@
     <link rel="stylesheet" href="./atlas.css" />
     <link rel="stylesheet" href="./source-view.css" />
     <link rel="stylesheet" href="./ideas.css" />
-    <script defer src="./vendor/d3.layout.cloud.js"></script>
+    <script defer src="./venues.js"></script>
     <script defer src="./cloud.js"></script>
     <script defer src="./source-view.js"></script>
     <script defer src="./atlas.js"></script>
+    <script defer src="./selection.js"></script>
+    <script defer src="./abstracts.js"></script>
+    <script defer src="./study.js"></script>
+    <script defer src="./legacy-study.js"></script>
     <script defer src="./ideas.js"></script>
   </head>
   <body>
@@ -94,18 +98,21 @@
           <p id="scope-summary" class="scope-summary" aria-live="polite">正在读取论文目录…</p>
         </div>
         <form id="scope-form" class="scope-form" aria-label="选择论文范围">
-          <label class="select-group"
-            ><span>年份</span
-            ><span class="select-wrap"
-              ><select id="year">
-                <option value="">全部年份</option></select
-              ><svg class="icon"><use href="#i-down" /></svg></span
-          ></label>
+          <label class="select-group"><span>来源类型</span><span class="select-wrap"><select id="venue-kind">
+            <option value="">全部类型</option><option value="conference">会议</option><option value="journal">期刊</option>
+            <option value="other">预印本与待核来源</option></select><svg class="icon"><use href="#i-down" /></svg></span></label>
           <label class="select-group venue-select"
             ><span>会议 / 期刊</span
             ><span class="select-wrap"
               ><select id="venue">
                 <option value="">全部来源</option></select
+              ><svg class="icon"><use href="#i-down" /></svg></span
+          ></label>
+          <label class="select-group"
+            ><span>年份</span
+            ><span class="select-wrap"
+              ><select id="year">
+                <option value="">全部年份</option></select
               ><svg class="icon"><use href="#i-down" /></svg></span
           ></label>
           <button id="scope-apply" class="action primary" type="submit">确定</button>

@@ -169,15 +169,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.idea_request()
         if route.startswith("/api/"):
             endpoint = route[5:]
-            a, search = self.server.snapshot.load(need_search=endpoint == "search")
+            from .atlas_selection import native_venue, respond
+            args_query = parse_qs(request.query, max_num_fields=12)
+            a, search = self.server.snapshot.load(need_search=endpoint == "search" or (endpoint == "ids" and bool(args_query.get("q"))))
             args = {
                 k: v[0] for k, v in parse_qs(request.query, max_num_fields=12).items()
             }
             venue = args.get("venue", "")
             year = args.get("year", "")
             node = args.get("node", "root") or "root"
+            venue = native_venue(a, venue)
             a.check_scope(venue, year)
             with closing(a.db()) as db:
+                value = respond(endpoint, a, db, args, search)
+                if value is not None:
+                    return self.json(value)
                 if endpoint == "catalog":
                     catalog = {
                         **a.manifest,
@@ -210,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif endpoint == "search":
                     self.json(search.get(args.get("q", ""), venue, year))
                 elif endpoint == "export":
-                    self.export(a, db, venue, year, node, args.get("kind", "topics"))
+                    self.export(a, db, venue, year, node, args.get("kind", "topics"), args.get("sourceType", ""))
                 else:
                     raise KeyError("接口不存在")
             return
@@ -256,8 +262,9 @@ class Handler(BaseHTTPRequestHandler):
             asset, mimetypes.guess_type(asset.name)[0] or "application/octet-stream"
         )
 
-    def export(self, a, db, venue, year, node, kind):
-        where, ps = a.filtered(venue, year, node)
+    def export(self, a, db, venue, year, node, kind, source_type=""):
+        from .atlas_selection import respond, where_scope
+        where, ps = where_scope(a, venue, year, node, source_type)
         if kind not in ("topics", "papers", "children", "classifications"):
             raise ValueError("未知导出类型")
         self.send_response(200)
@@ -333,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
                     ]
                 )
         else:
-            view = a.topics(db, venue, year, node)
+            view = respond("topics",a,db,{"venue":venue,"year":year,"node":node,"sourceType":source_type},None) or a.topics(db, venue, year, node)
             emit(["分类路径", "篇数", "占当前分类比例", "当前范围总篇数"])
             for n in view["children"] or [view["node"]]:
                 emit(

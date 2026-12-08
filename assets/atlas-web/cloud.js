@@ -67,43 +67,15 @@
       (a, b) => numeric(b.count) - numeric(a.count) || String(a.id).localeCompare(String(b.id))
     );
   }
+  const layoutCache = new Map();
   function makeAnchors(items, width, height, seed) {
-    const anchors = new Map(),
-      random = rng(seed);
-    if (window.d3?.layout?.cloud) {
-      const candidates = items.map((item) => ({ ...item }));
-      const layout = window.d3.layout
-        .cloud()
-        .size([width, height])
-        .words(candidates)
-        .text((d) => d.label)
-        .font("Atlas CJK")
-        .fontWeight("600")
-        .fontSize((d) => d.size)
-        .rotate(0)
-        .padding(6)
-        .random(random)
-        .timeInterval(Infinity)
-        .on("end", (words) =>
-          words.forEach((w) => anchors.set(w.id, [width / 2 + w.x, height / 2 + w.y]))
-        );
-      try {
-        layout.start();
-      } catch (_) {
-        layout.stop();
-      }
-    }
-    items.forEach((item, index) => {
-      if (!anchors.has(item.id)) {
-        const angle = index * 2.4 + 0.14,
-          radius = Math.sqrt(index / Math.max(1, items.length));
-        anchors.set(item.id, [
-          width * (0.5 + 0.36 * radius * Math.cos(angle)),
-          height * (0.5 + 0.34 * radius * Math.sin(angle)),
-        ]);
-      }
-    });
-    return anchors;
+    const phase = rng(seed)() * 2 * Math.PI;
+    return new Map(items.map((item, i) => {
+      const radius = Math.sqrt(i / Math.max(1, items.length - 1));
+      const angle = phase + i * 2.399963;
+      return [item.id, [width * (0.5 + 0.42 * radius * Math.cos(angle)),
+                        height * (0.5 + 0.41 * radius * Math.sin(angle))]];
+    }));
   }
   function measureWord(entry, size, width) {
     const label = String(entry.label);
@@ -142,18 +114,19 @@
       let pos = null;
       if (!collides(baseX, baseY, item, placed)) pos = [baseX, baseY];
       if (!pos) {
-        let best = Infinity;
-        for (let y = top; y <= bottom + 0.01; y += 7) {
-          const dy2 = (y - baseY) * (y - baseY);
-          if (dy2 >= best) continue;
-          for (let x = left; x <= right + 0.01; x += 7) {
-            const score = dy2 + (x - baseX) * (x - baseX);
-            if (score < best && !collides(x, y, item, placed)) {
-              best = score;
-              pos = [x, y];
-            }
+        // Visit the neighbouring edges first. Each successful box becomes an anchor for the next.
+        const candidates = [];
+        for (const other of placed) {
+          const dx = (other.w + item.w) / 2 + 5, dy = (other.h + item.h) / 2 + 6;
+          for (const [x, y] of [[other.x - dx, other.y], [other.x + dx, other.y],
+                 [other.x, other.y - dy], [other.x, other.y + dy],
+                 [baseX, other.y - dy], [baseX, other.y + dy], [other.x - dx, baseY], [other.x + dx, baseY]]) {
+            const cx = Math.max(left, Math.min(right, x)), cy = Math.max(top, Math.min(bottom, y));
+            candidates.push([cx, cy, (cx-baseX)**2 + (cy-baseY)**2]);
           }
         }
+        candidates.sort((a,b) => a[2]-b[2]);
+        pos = candidates.find(([x,y]) => !collides(x,y,item,placed));
       }
       if (!pos) return null;
       placed.push({ ...item, x: Math.round(pos[0]), y: Math.round(pos[1]) });
@@ -358,7 +331,7 @@
     initialEntry,
   }) {
     const all = sorted(entries);
-    let pages = [],
+    let pages = [], entryOffset = 0, addPage,
       index = 0,
       frame = 0,
       width = 0,
@@ -373,7 +346,9 @@
     function change(event) {
       const control = event.target.closest("[data-page-by]");
       if (control && !control.disabled) {
-        index = Math.max(0, Math.min(pages.length - 1, index + Number(control.dataset.pageBy)));
+        const target = index + Number(control.dataset.pageBy);
+        if (target === pages.length && entryOffset < all.length) addPage();
+        index = Math.max(0, Math.min(pages.length - 1, target));
         paint();
         announce("词云第 " + (index + 1) + " 页");
         (
@@ -390,13 +365,13 @@
       if (!pages.length) return;
       for (const item of pages[index])
         drawWord(svg, item, tone(item, branch), href, navigate, highlight);
-      pager.hidden = pages.length <= 1;
+      pager.hidden = pages.length <= 1 && entryOffset >= all.length;
       if (!pager.hidden) {
         const previous = pager.querySelector('[data-page-by="-1"]'),
           next = pager.querySelector('[data-page-by="1"]');
         previous.disabled = index === 0;
-        next.disabled = index === pages.length - 1;
-        pager.querySelector("[data-position]").textContent = index + 1 + " / " + pages.length;
+        next.disabled = index === pages.length - 1 && entryOffset >= all.length;
+        pager.querySelector("[data-position]").textContent = entryOffset === all.length ? (index + 1) + " / " + pages.length : "第 " + (index + 1) + " 页";
       }
     }
     function layout() {
@@ -411,18 +386,18 @@
       const seed = nodeId + "|" + w + "|" + h;
       const maximum = numeric(all[0].count),
         minimum = numeric(all[all.length - 1].count);
-      pages = [];
-      for (let start = 0; start < all.length; ) {
-        const page = computePage(all, start, capacity, w, h, maximum, minimum, seed + "|" + start);
-        pages.push(page);
-        start += page.length;
-      }
-      index = prior
-        ? Math.max(
-            0,
-            pages.findIndex((p) => p.some((w) => w.id === prior))
-          )
-        : 0;
+      const key = JSON.stringify([seed, document.fonts?.status, all.map(e => [e.id, e.label, e.count])]);
+      pages = layoutCache.get(key) || [];
+      layoutCache.delete(key); layoutCache.set(key, pages);
+      if (layoutCache.size > 48) layoutCache.delete(layoutCache.keys().next().value);
+      entryOffset = pages.reduce((n, p) => n + p.length, 0);
+      addPage = () => {
+        if (entryOffset >= all.length) return;
+        const page = computePage(all, entryOffset, capacity, w, h, maximum, minimum, seed + "|" + entryOffset);
+        pages.push(page); entryOffset += page.length;
+      };
+      if (!pages.length) addPage();
+      index = Math.max(0, pages.findIndex(page => page.some(word => word.id === prior)));
       svg.setAttribute("viewBox", "0 0 " + w + " " + h);
       paint();
     }

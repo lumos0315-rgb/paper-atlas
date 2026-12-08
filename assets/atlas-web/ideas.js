@@ -1,453 +1,403 @@
 (() => {
   "use strict";
-  const $ = (s) => document.querySelector(s);
-  const panel = $("#ideas-panel"), modes = $("#idea-modes"), search = $("#search-form"), content = $("#content");
-  if (!panel || !modes || !search) return;
-  const key = "paper-atlas.accepted-ideas.v1";
-  const receipts = new Map();
-  let active = false, current = null, submitting = false, importing = false, revision = 0, timer = 0;
-  let mode = "checking", lastTopic = null, lastReport = "", lastPublished = false;
-  let originalHeading;
-
-  panel.innerHTML = '<h2>查找可验证的创新点</h2><p class="idea-intro">输入关键词或研究问题，查看近邻论文、可尝试的改动和最小验证实验。</p>' +
-    '<div class="idea-status" aria-live="polite"><span data-availability>正在检查实验室服务…</span>' +
-    '<button type="button" class="text-action" data-refresh>重新检查</button></div>' +
-    '<form id="idea-form" class="idea-form" autocomplete="off" hidden><label class="idea-field">研究方向或问题' +
-    '<textarea id="idea-question" required maxlength="1200" rows="3" placeholder="例如：双臂协作时发生遮挡，怎样恢复物体与手的接触状态？"></textarea></label>' +
-    '<p class="idea-intro">最多 1,200 字。提交后，Codex 会复核你的问题和检索到的公开论文片段。</p>' +
-    '<div class="idea-fields"><label class="idea-field">课题组邀请码<input id="idea-invite" required type="password" maxlength="512" autocomplete="off" spellcheck="false" /></label>' +
-    '<label class="idea-field">查新起点<select id="idea-where"><option value="current">当前范围</option><option value="all">全库</option></select></label>' +
-    '<button class="action primary" id="idea-submit" type="submit" disabled>开始查新</button></div></form>' +
-    '<p class="idea-help" role="status" data-feedback></p>' +
-    '<details class="idea-receipts"><summary>用任务回执查看进度</summary><label class="idea-field idea-saved" hidden>本机已受理的任务<select id="idea-history"></select></label>' +
-    '<form class="idea-import" autocomplete="off"><label class="idea-field">任务回执<input id="idea-receipt" type="password" required autocomplete="off" spellcheck="false" placeholder="粘贴已受理任务的回执" /></label>' +
-    '<button type="submit" class="action ghost">查看任务</button></form><p class="idea-help" role="status" data-import-note></p></details>' +
-    '<section class="idea-task" hidden><div class="idea-task-head"><h3 data-task-title>研究任务</h3><button class="action ghost" type="button" data-download hidden>下载报告</button></div>' +
-    '<p class="idea-task-info" aria-live="polite" data-task-info></p><p class="idea-run-id" data-run-id></p><div class="idea-receipt-line">' +
-    '<button class="text-action" type="button" data-copy>复制任务回执</button><button class="text-action" type="button" data-forget>移除本机回执</button></div>' +
-    '<input class="idea-copy-value" aria-label="可复制的任务回执" readonly hidden /><p class="idea-receipt-notice" role="status"></p><article class="idea-report"></article></section>';
-
-  const form = $("#idea-form"), submit = $("#idea-submit"), invite = $("#idea-invite"), question = $("#idea-question");
-  const task = panel.querySelector(".idea-task"), report = panel.querySelector(".idea-report");
-  const availability = panel.querySelector("[data-availability]"), refreshButton = panel.querySelector("[data-refresh]");
-  const feedback = panel.querySelector("[data-feedback]"), importNote = panel.querySelector("[data-import-note]");
-  const history = $("#idea-history"), where = $("#idea-where");
-  const scopeForm = $("#scope-form");
-  const validID = (id) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,160}$/.test(id);
-  const validSecret = (value) => typeof value === "string" && /^[!-~]{1,2048}$/.test(value);
-  const labelStatus = {
-    running: "研究进行中", done: "研究已完成", error: "本次研究未完成", interrupted: "本次研究已中断",
+  const $ = (s) => document.querySelector(s),
+    panel = $("#ideas-panel"),
+    tabs = $("#idea-modes");
+  if (!panel || !tabs) return;
+  const db = window.AtlasSelection,
+    study = window.AtlasStudy;
+  panel.innerHTML =
+    '<div class="study-head"><div><h2>从所选论文找创新点</h2><p>按摘要制作卡片，再比较机制、检验反例并形成三条研究假设。</p></div><span class="picked-sum">已选 <b data-picked-count>0</b> 篇</span></div>' +
+    '<details id="study-picks"><summary>查看勾选名单</summary><div id="pick-preview"></div><nav class="pick-pages" id="pick-pager"></nav></details>' +
+    '<form id="model-config" autocomplete="off"><div class="model-grid"><label>模型 API 地址<input id="model-url" type="url" required placeholder="https://你的模型地址/v1"></label>' +
+    '<label>个人 API Key<input id="model-key" type="password" required autocomplete="off" spellcheck="false" placeholder="仅在本次打开页面时使用"></label>' +
+    '<label>模型 ID<input id="model-name" required></label></div><button type="submit" class="action ghost">测试连接</button> <span id="connection-note" role="status"></span></form>' +
+    '<label class="idea-field">研究方向（可选）<input id="study-focus" maxlength="300" placeholder="可进一步限定想比较的问题"></label>' +
+    '<div class="study-actions"><button id="study-start" type="button" class="action primary">从所选论文开始</button><button id="study-resume" type="button" class="action primary" hidden>从上一步继续</button>' +
+    '<button id="study-archive" type="button" class="text-action" hidden>归档本次研究</button></div><p id="study-notice" role="status"></p>' +
+    '<section id="study-task" hidden><div class="study-head"><h3>阅读与研究进度</h3><span id="study-count"></span></div><progress id="study-progress" max="1" value="0"></progress><p id="study-stage" role="status"></p>' +
+    '<section id="study-cards"><h3>论文阅读卡片</h3><div id="study-card-list"></div><nav id="card-pages" class="pick-pages"></nav></section>' +
+    '<form id="supplement-form" hidden><label>论文编号（P 后的数字）<input id="supplement-index" type="number" min="1"></label><label>摘要来源网址<input id="supplement-url" type="url"></label>' +
+    '<label>补充的摘要<textarea id="supplement-text" rows="3"></textarea></label><button class="action ghost">保存并续跑</button><button type="button" class="text-action" id="retry-sources">重新查来源</button></form>' +
+    '<div id="study-ideas"></div><button id="study-download" type="button" class="action primary" hidden>下载完整报告（Markdown）</button></section>' +
+    '<details id="study-history"><summary>本机研究记录</summary><div id="study-history-list"></div></details>';
+  $("#model-name").value = study.defaultModel;
+  const node = (tag, value) => {
+    const n = document.createElement(tag);
+    if (value != null) n.textContent = value;
+    return n;
   };
-  const reportKinds = { approved: "已审查研究方案", research_decision: "选题查新结论", evidence_limited: "当前证据下的研究报告" };
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) || "[]");
-    for (const r of Array.isArray(saved) ? saved : []) {
-      if (validID(r.id) && validSecret(r.receipt) && typeof r.server === "string") receipts.set(r.id, r);
+  const note = (t) => ($("#study-notice").textContent = t);
+  let showing = false,
+    stamp = 0,
+    pickPage = 0,
+    cardPage = 0,
+    inspecting = "",
+    last = null,
+    drawing = false,
+    pending = false,
+    connectionBusy = false;
+  function config() {
+    return study.configure($("#model-url").value, $("#model-key").value, $("#model-name").value);
+  }
+  async function useConfig() {
+    const values = config();
+    await db.put("settings", "model", { base: values.base, model: values.model });
+  }
+  db.read("settings", "model")
+    .then((v) => {
+      if (v) {
+        $("#model-url").value = v.base;
+        $("#model-name").value = v.model;
+      }
+    })
+    .catch(() => note("浏览器无法保存研究进度"));
+  function mode() {
+    const u = new URL(location.href),
+      search = u.searchParams.get("view") === "search" || u.searchParams.has("q");
+    showing = search && u.hash === "#ideas";
+    tabs.hidden = !search;
+    panel.hidden = !showing;
+    $("#content").hidden = showing;
+    $("#search-form").hidden = showing;
+    for (const [sel, active] of [
+      ["#idea-paper-tab", !showing],
+      ["#idea-tab", showing],
+    ]) {
+      $(sel).setAttribute("aria-selected", String(active));
+      $(sel).tabIndex = active ? 0 : -1;
     }
-    current = [...receipts.values()].at(-1) || null;
-  } catch (_) {}
-
-  function remember() {
-    try { localStorage.setItem(key, JSON.stringify([...receipts.values()])); return true; }
-    catch (_) { return false; }
-  }
-  function updateHistory() {
-    history.replaceChildren();
-    for (const r of [...receipts.values()].reverse()) {
-      history.append(new Option((r.date || "") + " · " + r.id, r.id));
+    if (showing) {
+      $("#page-title").textContent = "研究创新点";
+      document.title = "研究创新点 · Paper Atlas";
+      queue();
     }
-    if (current) history.value = current.id;
-    history.closest("label").hidden = !receipts.size;
   }
-  function inspectScope() {
-    const p = new URL(location.href).searchParams;
-    const venue = p.get("venue") || "", year = p.get("year") || "";
-    const searchView = p.get("view") === "search" || p.has("q");
-    let node = p.get("node") || "root";
-    let topicLabel = node !== "root" ? content.querySelector('.crumbs [aria-current="page"]')?.textContent || "当前主题" : "";
-    if (searchView && lastTopic && lastTopic.venue === venue && lastTopic.year === year) {
-      node = lastTopic.node; topicLabel = lastTopic.topicLabel;
-    } else if (!searchView) {
-      lastTopic = { venue, year, node, topicLabel };
-    }
-    const label = [venue, year && (year === "0" ? "年份待核" : year + " 年"), topicLabel].filter(Boolean).join(" · ");
-    where.options[0].textContent = label || "全库";
-    where.options[0].hidden = !label;
-    if (!label) where.value = "all";
-    return { venue, year, node };
-  }
-
-  function setMode(value) {
-    mode = value;
-    const statuses = {
-      checking: "正在检查实验室服务…",
-      ready: "实验室服务在线，可以提交研究问题",
-      busy: "正在处理其他研究任务，稍后再试",
-      offline: "创新点功能暂不可用",
-    };
-    availability.textContent = statuses[value];
-    availability.parentElement.dataset.mode = value;
-    form.hidden = value !== "ready";
-    submit.disabled = value !== "ready" || submitting;
-    if (value === "offline" || value === "busy") { invite.value = ""; question.value = ""; }
-  }
-  function markResearchView() {
-    const heading = $("#page-title"), browse = $("#browse-nav"), searchNav = $("#search-nav");
-    if (heading.textContent !== "研究创新点") {
-      originalHeading = { text: heading.textContent, title: document.title, map: browse.hasAttribute("aria-current") };
-    }
-    heading.textContent = "研究创新点"; document.title = "研究创新点 · Paper Atlas";
-    browse.removeAttribute("aria-current"); searchNav.setAttribute("aria-current", "page");
-  }
-  function markURL(on) {
+  function change(on) {
     const u = new URL(location.href);
-    if (on && u.hash !== "#ideas") u.hash = "ideas";
-    else if (!on && u.hash === "#ideas") u.hash = "";
-    else return;
-    window.history.replaceState(window.history.state, "", u);
+    u.hash = on ? "ideas" : "";
+    history.pushState(null, "", u);
+    if (!on) window.dispatchEvent(new PopStateEvent("popstate"));
+    else mode();
   }
-  function modeTabs(ideas, updateURL = true) {
-    active = ideas;
-    if (updateURL) markURL(ideas);
-    revision++;
-    clearTimeout(timer);
-    panel.hidden = !ideas;
-    search.hidden = ideas;
-    content.hidden = ideas;
-    const pt = $("#idea-paper-tab"), it = $("#idea-tab");
-    for (const [tab, selected] of [[pt, !ideas], [it, ideas]]) {
-      tab.tabIndex = selected ? 0 : -1;
-      tab.setAttribute("aria-selected", String(selected));
-    }
-    if (!ideas) {
-      if (originalHeading && $("#page-title").textContent === "研究创新点") {
-        $("#page-title").textContent = originalHeading.text; document.title = originalHeading.title;
-        $("#browse-nav").removeAttribute("aria-current"); $("#search-nav").removeAttribute("aria-current");
-        $(originalHeading.map ? "#browse-nav" : "#search-nav").setAttribute("aria-current", "page");
+  $("#idea-tab").onclick = () => change(true);
+  $("#idea-paper-tab").onclick = () => change(false);
+  for (const [sel, on] of [
+    ["#idea-tab", true],
+    ["#idea-paper-tab", false],
+  ])
+    $(sel).onkeydown = (e) => {
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+        const next = e.key === "Home" ? false : e.key === "End" ? true : !on;
+        change(next);
+        $(next ? "#idea-tab" : "#idea-paper-tab").focus();
       }
-      originalHeading = null;
-      invite.value = ""; question.value = ""; $("#idea-receipt").value = "";
-      const copy = panel.querySelector(".idea-copy-value"); copy.value = ""; copy.hidden = true;
-      return;
-    }
-    markResearchView();
-    const s = inspectScope();
-    where.value = (s.venue || s.year || s.node !== "root") ? "current" : "all";
-    feedback.textContent = ""; importNote.textContent = "";
-    setMode("checking");
-    renderReceipt();
-    refresh();
-  }
-  for (const [idx, id] of ["idea-paper-tab", "idea-tab"].entries()) {
-    const tab = document.getElementById(id);
-    tab.onclick = () => modeTabs(idx === 1);
-    tab.onkeydown = (e) => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-      const next = e.key === "Home" ? 0 : e.key === "End" ? 1 : 1 - idx;
-      e.preventDefault(); modeTabs(next === 1);
-      document.getElementById(next === 1 ? "idea-tab" : "idea-paper-tab").focus();
     };
-  }
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#browse-nav,#brand,#search-nav")) {
-      if (!active) inspectScope();
-      else modeTabs(false);
-    }
-  }, true);
-  window.addEventListener("popstate", () => {
-    if (active || location.hash === "#ideas") modeTabs(location.hash === "#ideas", false);
-  });
+  window.addEventListener("atlas-route", () => queueMicrotask(mode));
+  window.addEventListener("popstate", mode);
+  window.addEventListener("hashchange", mode);
   new MutationObserver(() => {
-    if (content.getAttribute("aria-busy") === "false") {
-      inspectScope();
-      if (active) markResearchView();
+    if (showing && $("#content").getAttribute("aria-busy") === "false")
+      $("#page-title").textContent = "研究创新点";
+  }).observe($("#content"), { attributes: true, attributeFilter: ["aria-busy"] });
+  function pages(root, page, count, size, set) {
+    root.replaceChildren();
+    if (count <= size) return;
+    const n = Math.ceil(count / size);
+    for (const [label, delta] of [
+      ["上一页", -1],
+      ["下一页", 1],
+    ]) {
+      const b = node("button", label);
+      b.type = "button";
+      b.className = "page-btn";
+      b.disabled = page + delta < 0 || page + delta >= n;
+      b.onclick = () => set(page + delta);
+      root.append(b);
     }
-  }).observe(content, { attributes: true, attributeFilter: ["aria-busy"] });
-  if (scopeForm) scopeForm.addEventListener("submit", () => queueMicrotask(() => {
-    const s = inspectScope();
-    if (active) {
-      markURL(true);
-      where.value = (s.venue || s.year || s.node !== "root") ? "current" : "all";
+    root.append(node("span", page + 1 + " / " + n));
+  }
+  let previewMark = 0;
+  async function preview() {
+    if (!showing || !$("#study-picks").open) return;
+    const turn = ++previewMark,
+      ids = db.ids(),
+      root = $("#pick-preview");
+    pickPage = Math.min(pickPage, Math.max(0, Math.ceil(ids.length / 12) - 1));
+    const rows = ids.length
+      ? await db.get("refs", { ids: ids.slice(pickPage * 12, pickPage * 12 + 12) })
+      : [];
+    if (turn !== previewMark) return;
+    root.replaceChildren();
+    if (!rows.length) root.textContent = "请到论文列表勾选感兴趣的论文。";
+    for (const p of rows) {
+      const label = node("label");
+      label.className = "picked-row";
+      const box = node("input");
+      box.type = "checkbox";
+      box.checked = true;
+      box.dataset.pick = "";
+      box.value = p.id;
+      label.append(box, node("span", p.title));
+      root.append(label);
     }
-  }));
-
-  function unavailable() { return new Error("创新点功能暂不可用"); }
-  async function fetchJSON(url, options = {}, timeout = 6500) {
-    const controller = new AbortController();
-    const timeoutID = setTimeout(() => controller.abort(), timeout);
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal, credentials: "omit",
-        cache: "no-store", redirect: "error", referrerPolicy: "no-referrer" });
-      if (!res.ok) {
-        const err = new Error("请求失败"); err.status = res.status; throw err;
+    pages($("#pick-pager"), pickPage, ids.length, 12, (p) => {
+      pickPage = p;
+      preview().catch((e) => note(e.message));
+    });
+  }
+  function link(label, url) {
+    const safe = AtlasAbstracts.url(url);
+    if (!safe) return node("span", label);
+    const a = node("a", label);
+    a.href = safe;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+  function showCard(c, index) {
+    const d = node("details");
+    d.className = "study-card";
+    const h = node("summary");
+    h.append(
+      node("span", "P" + (index + 1) + " · " + c.paper.title),
+      node("small", c.status === "read" ? "已读摘要" : "跳过"),
+    );
+    d.append(h);
+    if (c.status === "read") {
+      const list = node("dl");
+      for (const f of study.fields) list.append(node("dt", f), node("dd", c.fields[f]));
+      d.append(node("blockquote", c.quote), link(c.provider, c.source), list);
+    }
+    if (c.note) d.append(node("p", c.note));
+    return d;
+  }
+  async function draw() {
+    if (!showing) return;
+    const turn = ++stamp;
+    await db.ready();
+    const active = await study.current(),
+      j = inspecting ? await db.read("runs", inspecting) : active;
+    if (turn !== stamp || !showing) return;
+    last = j;
+    $("#study-task").hidden = !j;
+    const terminal = !active || ["done", "archived"].includes(active.status),
+      running = study.isRunning();
+    $("#study-start").hidden = !terminal;
+    $("#study-start").disabled = running || !db.size();
+    $("#study-resume").hidden =
+      !active ||
+      terminal ||
+      active.status === "needs_abstract" ||
+      running ||
+      Boolean(inspecting && inspecting !== active.id);
+    $("#study-archive").hidden =
+      !active || terminal || running || Boolean(inspecting && inspecting !== active.id);
+    if (!j) return;
+    $("#study-stage").textContent =
+      j.stage +
+      (j.status === "running" && !running ? " · 进度已保存。可在本页续跑，或查看正在执行的标签页。" : "");
+    $("#study-count").textContent =
+      "已读摘要 " + j.read + " · 跳过 " + j.missing + " · 共 " + j.total + " 篇";
+    $("#study-progress").max = j.total;
+    $("#study-progress").value = j.cursor;
+    $("#supplement-form").hidden = j.status !== "needs_abstract";
+    $("#supplement-index").max = j.total;
+    $("#study-download").hidden = j.status !== "done";
+    cardPage = Math.min(cardPage, Math.max(0, Math.ceil(j.cursor / 8) - 1));
+    const rows = await study.readCards(j.id, cardPage * 8, 8);
+    if (turn !== stamp || !showing) return;
+    const list = $("#study-card-list"),
+      signature = [j.id, cardPage, ...rows.map((c) => c.status + c.paper.id)].join("|");
+    if (list.dataset.version !== signature) {
+      list.replaceChildren(...rows.map((c, i) => showCard(c, cardPage * 8 + i)));
+      list.dataset.version = signature;
+    }
+    pages($("#card-pages"), cardPage, j.cursor, 8, (p) => {
+      cardPage = p;
+      queue();
+    });
+    const root = $("#study-ideas"),
+      ideakey = j.id + "|" + j.ideas.length;
+    if (root.dataset.version !== ideakey) {
+      root.replaceChildren();
+      root.dataset.version = ideakey;
+      for (const [i, v] of j.ideas.entries()) {
+        const section = node("section");
+        section.className = "idea-result";
+        section.append(node("h3", i + 1 + "．" + v.标题));
+        const dl = node("dl");
+        for (const k of study.ideaFields.slice(1)) dl.append(node("dt", k), node("dd", v[k]));
+        section.append(dl);
+        const sources = node("p", "摘要证据　");
+        for (const ref of v.证据) {
+          const n = Number(ref.slice(1)) - 1,
+            c = await db.read("cards", [j.id, n]);
+          if (c)
+            sources.append(link(ref + " · " + c.paper.title, c.landing), document.createTextNode("　"));
+        }
+        if (turn !== stamp) return;
+        section.append(sources);
+        root.append(section);
       }
-      const json = await res.json();
-      return { json, status: res.status };
-    } finally { clearTimeout(timeoutID); }
-  }
-  const loopback = (host) => ["localhost", "127.0.0.1", "[::1]"].includes(host);
-  function receiver(config) {
-    const target = config?.endpoint;
-    if (typeof target !== "string" || !target.trim()) throw unavailable();
-    const url = new URL(target, document.baseURI);
-    const local = loopback(location.hostname) && loopback(url.hostname);
-    if (!(url.protocol === "https:" || (local && url.protocol === "http:")) ||
-        url.username || url.password || url.hash || url.search) throw unavailable();
-    return url.href.replace(/\/+$/, "");
-  }
-  function url64(bytes) {
-    return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
-  }
-  async function verifiedService() {
-    const { json: config } = await fetchJSON(new URL("./ideas-config.json", document.baseURI));
-    const endpoint = receiver(config);
-    const url = new URL(endpoint + "/api/ideas/health");
-    const signing = Object.hasOwn(config, "publicKey");
-    let nonce = "";
-    if (signing) {
-      nonce = url64(crypto.getRandomValues(new Uint8Array(24)));
-      url.searchParams.set("nonce", nonce);
     }
-    const { json: status } = await fetchJSON(url);
-    let identity = endpoint;
-    if (signing) {
-      const pub = config.publicKey;
-      if (!pub || pub.kty !== "EC" || pub.crv !== "P-256" || !pub.x || !pub.y || pub.d ||
-          status.nonce !== nonce || typeof status.signature !== "string" || !/^[\w-]{86}$/.test(status.signature)) throw unavailable();
-      const signature = Uint8Array.from(atob(status.signature.replaceAll("-", "+").replaceAll("_", "/") + "=="), (c) => c.charCodeAt(0));
-      const key = await crypto.subtle.importKey("jwk", pub, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-      const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, new TextEncoder().encode(nonce));
-      if (!ok) throw unavailable();
-      identity = "P-256:" + pub.x + "." + pub.y;
-    }
-    if (status.available !== true || typeof status.busy !== "boolean") throw unavailable();
-    return { endpoint, identity, busy: status.busy };
   }
-  function schedule(next) {
-    clearTimeout(timer);
-    if (active && !document.hidden) timer = setTimeout(refresh, next);
-  }
-  async function readJob(remote, r) {
-    if (r.server && r.server !== remote.identity) throw new Error("回执所属的研究服务与当前服务不同");
-    const { json } = await fetchJSON(remote.endpoint + "/api/ideas/jobs/" + encodeURIComponent(r.id),
-      { headers: { Authorization: "Bearer " + r.receipt } }, 10000);
-    if (json.id !== r.id || !Object.hasOwn(labelStatus, json.status)) throw new Error("研究任务状态暂时无法核对");
-    return json;
-  }
-  async function refresh() {
-    if (!active || submitting || importing) return;
-    const mark = ++revision;
-    clearTimeout(timer);
-    let remote;
-    try { remote = await verifiedService(); }
-    catch (_) {
-      if (mark !== revision || !active) return;
-      setMode("offline");
-      if (current && !lastPublished) panel.querySelector("[data-task-info]").textContent = "服务暂时离线，可凭回执稍后查看。";
-      schedule(45000);
+  function queue() {
+    if (!showing) return;
+    if (drawing) {
+      pending = true;
       return;
     }
-    if (mark !== revision || !active) return;
-    setMode(remote.busy ? "busy" : "ready");
-    let next = 35000;
-    if (current) {
+    drawing = true;
+    Promise.resolve()
+      .then(draw)
+      .catch((e) => note(e.message))
+      .finally(() => {
+        drawing = false;
+        if (pending) {
+          pending = false;
+          queue();
+        }
+      });
+  }
+  async function action(work) {
+    try {
+      note("");
+      await work();
+    } catch (e) {
+      note(e.message);
+    } finally {
+      queue();
+    }
+  }
+  $("#model-config").onsubmit = (e) => {
+    e.preventDefault();
+    if (connectionBusy) return;
+    connectionBusy = true;
+    action(async () => {
+      const out = $("#connection-note");
+      out.textContent = "正在连接…";
       try {
-        const job = await readJob(remote, current);
-        if (mark !== revision || !active) return;
-        showJob(job);
-        if (job.status === "running") next = 8000;
+        await useConfig();
+        await study.test();
+        out.textContent = "模型连接正常";
       } catch (e) {
-        if (mark !== revision || !active) return;
-        showReadError(e);
+        out.textContent = e.message;
+      } finally {
+        connectionBusy = false;
       }
-    }
-    schedule(next);
-  }
-  function errorForReceipt(e) {
-    if ([401, 403, 404].includes(e.status)) return "回执无效或这项任务已失效。";
-    if (e.message === "回执所属的研究服务与当前服务不同") return e.message;
-    return "暂时无法读取任务，请稍后凭回执重试。";
-  }
-  function showReadError(e) { panel.querySelector("[data-task-info]").textContent = errorForReceipt(e); }
-  function renderReceipt() {
-    updateHistory();
-    task.hidden = !current;
-    const copy = panel.querySelector(".idea-copy-value"); copy.value = ""; copy.hidden = true;
-    panel.querySelector(".idea-receipt-notice").textContent = "";
-    panel.querySelector("[data-task-title]").textContent = "研究任务";
-    panel.querySelector("[data-run-id]").textContent = current ? "任务号 " + current.id : "";
-    panel.querySelector("[data-task-info]").textContent = current ? "正在读取已受理的任务…" : "";
-    report.replaceChildren();
-    lastReport = ""; lastPublished = false;
-    panel.querySelector("[data-download]").hidden = true;
-  }
-  function accept(id, receipt, server) {
-    current = { id, receipt, server, date: new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium" }).format(Date.now()) };
-    receipts.set(id, current);
-    const persisted = remember();
-    renderReceipt();
-    if (!persisted) panel.querySelector(".idea-receipt-notice").textContent = "此浏览器未保存回执，请复制后妥善保留。";
-  }
-  function validQuestion() {
-    return question.value.trim() && invite.value.trim();
-  }
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    if (!active || mode !== "ready" || submitting || importing || !validQuestion()) return;
-    if ([...question.value.trim()].length > 1200) { feedback.textContent = "研究问题请控制在 1,200 字以内。"; return; }
-    submitting = true;
-    submit.disabled = true; submit.textContent = "正在提交…"; feedback.textContent = "";
-    clearTimeout(timer); const start = ++revision;
-    let sent = false;
-    try {
-      const remote = await verifiedService();
-      if (start !== revision || !active) return;
-      if (remote.busy) { setMode("busy"); return; }
-      const s = where.value === "all" ? { venue: "", year: "", node: "root" } : inspectScope();
-      const value = question.value.trim(), invitation = invite.value.trim();
-      if (!value || !invitation) return;
-      sent = true;
-      const { json, status } = await fetchJSON(remote.endpoint + "/api/ideas/jobs", {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + invitation },
-        body: JSON.stringify({ question: value, venue: s.venue, year: s.year, node: s.node }),
-      }, 15000);
-      if (status !== 201 || !validID(json.id) || !validSecret(json.receipt)) throw new Error("未收到有效回执");
-      accept(json.id, json.receipt, remote.identity);
-      invite.value = ""; question.value = "";
-      feedback.textContent = "已受理，可以凭任务回执回来查看。";
-    } catch (e) {
-      if (e.status === 409) setMode("busy");
-      else if (e.status === 401 || e.status === 403) { invite.value = ""; feedback.textContent = "邀请码无效，请重新输入。"; invite.focus(); }
-      else if (e.status === 400 || e.status === 422) feedback.textContent = "研究问题或所选范围无效，请修改后重试。";
-      else {
-        setMode("offline");
-        if (sent && e.status !== 503) feedback.textContent = "未收到任务回执，本次提交状态无法确认。";
-      }
-    } finally {
-      submitting = false; submit.textContent = "开始查新"; submit.disabled = mode !== "ready";
-      if (active) schedule(current ? 700 : 12000);
-    }
+    });
   };
-  history.onchange = () => {
-    current = receipts.get(history.value) || null;
-    renderReceipt(); refresh();
+  $("#study-start").onclick = () =>
+    action(async () => {
+      inspecting = "";
+      await useConfig();
+      await study.start($("#study-focus").value);
+    });
+  $("#study-resume").onclick = () =>
+    action(async () => {
+      await useConfig();
+      await study.resume();
+    });
+  $("#study-archive").onclick = () =>
+    action(async () => {
+      await study.archive();
+      inspecting = "";
+      note("已存入本机研究记录");
+    });
+  $("#study-download").onclick = () => action(() => study.download(last));
+  $("#study-picks").ontoggle = () => preview().catch((e) => note(e.message));
+  $("#supplement-form").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      const i = Number($("#supplement-index").value) - 1;
+      if (
+        !last ||
+        !Number.isInteger(i) ||
+        i < 0 ||
+        i >= last.total ||
+        !$("#supplement-text").value.trim()
+      )
+        throw Error("请选择论文编号并填写来源和摘要");
+      await useConfig();
+      await study.retryMissing(last.id, i, $("#supplement-text").value, $("#supplement-url").value);
+      await study.resume();
+    });
   };
-  panel.querySelector(".idea-import").onsubmit = async (event) => {
-    event.preventDefault();
-    if (importing || submitting) return;
-    const input = $("#idea-receipt");
-    const match = /^([a-zA-Z0-9_-]{1,160})\s*:\s*(\S+)$/.exec(input.value.trim());
-    input.value = "";
-    if (!match || !validSecret(match[2])) { importNote.textContent = "请粘贴完整的任务号和回执。"; return; }
-    const r = { id: match[1], receipt: match[2] };
-    importing = true; clearTimeout(timer); const mark = ++revision;
-    try {
-      const remote = await verifiedService();
-      if (!active || mark !== revision) return;
-      setMode(remote.busy ? "busy" : "ready");
-      const job = await readJob(remote, r);
-      if (!active || mark !== revision) return;
-      accept(r.id, r.receipt, remote.identity); showJob(job);
-      importNote.textContent = "已打开对应研究任务。";
-    } catch (e) {
-      if (active && mark === revision) importNote.textContent = errorForReceipt(e);
-    } finally {
-      importing = false; schedule(8000);
+  $("#retry-sources").onclick = () =>
+    action(async () => {
+      await useConfig();
+      await study.retryMissing(last.id, 0, "", "");
+      await study.resume();
+    });
+  $("#study-history").ontoggle = async () => {
+    if (!$("#study-history").open) return;
+    const runs = await db.transaction(["runs"], "readonly", (tx) =>
+      db.request(tx.objectStore("runs").getAll()),
+    );
+    const root = $("#study-history-list");
+    root.replaceChildren();
+    for (const j of runs.sort((a, b) => b.created - a.created)) {
+      const b = node(
+        "button",
+        (j.focus || "所选论文") +
+          " · " +
+          j.total +
+          " 篇 · " +
+          new Date(j.created).toLocaleString("zh-CN") +
+          " · " +
+          j.stage,
+      );
+      b.type = "button";
+      b.className = "history-row";
+      b.onclick = () => {
+        inspecting = j.id;
+        cardPage = 0;
+        queue();
+      };
+      root.append(b);
     }
+    for (const rec of AtlasLegacy.entries()) {
+      const b = node("button", "读取旧版材料 · " + (rec.date || "原浏览器记录"));
+      b.type = "button";
+      b.className = "history-row";
+      b.onclick = () =>
+        action(async () => {
+          const key = ["legacy", rec.id];
+          let saved = await db.read("steps", key);
+          if (!saved) {
+            saved = await AtlasLegacy.read(rec);
+            if (saved.text) await db.put("steps", key, saved);
+          }
+          const box = node("details");
+          box.open = true;
+          box.append(
+            node("summary", saved.label + " · " + saved.stage),
+            node("pre", saved.text || "暂未生成材料"),
+          );
+          b.after(box);
+        });
+      root.append(b);
+    }
+    const back = node("button", "回到当前研究");
+    back.className = "text-action";
+    back.onclick = () => {
+      inspecting = "";
+      cardPage = 0;
+      queue();
+    };
+    root.append(back);
   };
-  panel.querySelector("[data-copy]").onclick = async () => {
-    if (!current) return;
-    const value = current.id + ":" + current.receipt;
-    const note = panel.querySelector(".idea-receipt-notice");
-    try { await navigator.clipboard.writeText(value); note.textContent = "任务回执已复制。"; }
-    catch (_) {
-      const field = panel.querySelector(".idea-copy-value"); field.value = value; field.hidden = false;
-      field.focus(); field.select(); note.textContent = "请复制已选中的回执。";
+  window.addEventListener("atlas-study-progress", queue);
+  window.addEventListener("atlas-selection", () => {
+    if (showing) {
+      queue();
+      preview().catch((e) => note(e.message));
     }
-  };
-  panel.querySelector("[data-forget]").onclick = () => {
-    if (!current) return;
-    receipts.delete(current.id); remember();
-    current = [...receipts.values()].at(-1) || null;
-    renderReceipt(); refresh();
-  };
-  // A report is untrusted text. Only ordinary web links create clickable elements.
-  function inline(parent, text) {
-    const tokens = /\[([^\]\n]+)\]\((?:<([^<>\n]+)>|([^()\s]+))\)|<(https?:\/\/[^<>\s]+)>|\*\*([^*\n]+)\*\*|\x60([^\x60\n]+)\x60|https?:\/\/[^\s<>《》「」，。]+/g;
-    let at = 0;
-    for (const m of text.matchAll(tokens)) {
-      parent.append(text.slice(at, m.index)); at = m.index + m[0].length;
-      if (m[5] || m[6]) {
-        const node = document.createElement(m[5] ? "strong" : "code"); node.textContent = m[5] || m[6]; parent.append(node); continue;
-      }
-      const bare = !m[1] && !m[4];
-      const href = m[2] || m[3] || m[4] || m[0].replace(/[.,;]+$/, "");
-      try {
-        const u = new URL(href);
-        if (!["https:", "http:"].includes(u.protocol) || u.username || u.password) throw new Error();
-        const a = document.createElement("a"); a.href = u.href; a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.textContent = m[1] || href; parent.append(a);
-        if (bare) parent.append(m[0].slice(href.length));
-      } catch (_) { parent.append(m[1] || m[0]); }
-    }
-    parent.append(text.slice(at));
-  }
-  function renderMarkdown(markdown) {
-    report.replaceChildren();
-    let para = [], list = null, fence = null;
-    function flush() {
-      if (!para.length) return;
-      const p = document.createElement("p"); inline(p, para.join(" ")); report.append(p); para = [];
-    }
-    for (const line of markdown.split(/\r?\n/)) {
-      const s = line.trim();
-      if (/^\x60{3}/.test(s)) {
-        flush(); list = null;
-        if (fence) fence = null;
-        else { fence = document.createElement("pre"); report.append(fence); }
-        continue;
-      }
-      if (fence) { fence.append(line + "\n"); continue; }
-      if (!s) { flush(); list = null; continue; }
-      const heading = /^(#{1,6})\s+(.+)$/.exec(s);
-      if (heading) {
-        flush(); list = null; const h = document.createElement("h" + Math.min(5, heading[1].length + 2)); inline(h, heading[2]); report.append(h); continue;
-      }
-      const item = /^([-*+]|\d+[.)])\s+(.+)$/.exec(s);
-      if (item) {
-        flush(); const type = /^\d/.test(item[1]) ? "OL" : "UL";
-        if (!list || list.tagName !== type) { list = document.createElement(type); report.append(list); }
-        const li = document.createElement("li"); inline(li, item[2]); list.append(li); continue;
-      }
-      list = null; para.push(s);
-    }
-    flush();
-  }
-  function showJob(job) {
-    panel.querySelector("[data-task-title]").textContent = labelStatus[job.status];
-    const kind = reportKinds[job.report_kind] || "";
-    panel.querySelector("[data-task-info]").textContent = [job.stage, kind, job.message].filter((x) => typeof x === "string" && x).join(" · ");
-    const markdown = typeof job.report === "string" ? job.report : "";
-    if (markdown !== lastReport) renderMarkdown(markdown);
-    lastReport = markdown; lastPublished = job.status === "done" && Boolean(markdown);
-    panel.querySelector("[data-download]").hidden = !markdown;
-  }
-  panel.querySelector("[data-download]").onclick = () => {
-    if (!current || !lastReport) return;
-    const a = document.createElement("a");
-    const u = URL.createObjectURL(new Blob([lastReport], { type: "text/markdown;charset=utf-8" }));
-    a.href = u; a.download = "研究报告-" + current.id + ".md"; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 30000);
-  };
-  refreshButton.onclick = refresh;
+  });
   document.addEventListener("visibilitychange", () => {
-    clearTimeout(timer);
-    if (active && !document.hidden) refresh();
+    if (!document.hidden) queue();
   });
-  window.addEventListener("pagehide", () => {
-    question.value = ""; invite.value = ""; $("#idea-receipt").value = "";
-    const copy = panel.querySelector(".idea-copy-value"); copy.value = ""; copy.hidden = true;
-  });
-  modes.hidden = false;
-  if (location.hash === "#ideas") modeTabs(true, false);
+  mode();
 })();

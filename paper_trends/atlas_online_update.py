@@ -78,7 +78,7 @@ def publish(snapshot, public, folder=HOME):
     )
     assert (public / "data/directory.bin").stat().st_size == catalog["total"] * 4
     pattern = re.compile(
-        r"(?:catalog\.json|directory\.bin|coverage\.(?:csv|json)|(?:papers|words)-\d+\.json)"
+        r"(?:catalog\.json|identity\.json|directory\.bin|coverage\.(?:csv|json)|(?:papers|words|titles)-\d+\.json)"
     )
     data = sorted((public / "data").iterdir())
     if not all(p.is_file() and pattern.fullmatch(p.name) for p in data):

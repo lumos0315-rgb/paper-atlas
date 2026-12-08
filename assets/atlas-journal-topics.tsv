@@ -1,0 +1,38 @@
+# 领域	分支	细主题	题名与摘要中常见的研究对象
+地球科学	固体地球	地震与断层	地震|断层|earthquake|seismic rupture|fault slip|subduction interface|earthquake aftershock|seismology
+地球科学	固体地球	地幔与板块	地幔|板块|mantle|tectonic plate|subduction zone|lithosphere|continental crust|orogenic
+地球科学	固体地球	火山与岩浆	火山|岩浆|volcano|volcanic eruption|volcanism|magma|magmatic|lava
+地球科学	地表过程	河流与地下水	地下水|河流|groundwater|river discharge|aquifer|watershed|streamflow|water storage|fluvial
+地球科学	地表过程	侵蚀与沉积	侵蚀|沉积|sediment transport|sedimentation|landslide|erosion|landform|river delta
+地球科学	地球化学	元素与同位素	同位素|元素循环|isotope|isotopic|geochemistry|geochemical|trace element|mineral weathering
+地球科学	地球化学	碳循环	碳循环|碳通量|carbon cycle|carbon flux|carbon sequestration|carbonate chemistry|carbon burial|carbon dioxide uptake
+地球科学	古环境	古气候重建	古气候|paleoclimate|palaeoclimate|holocene|pleistocene|last glacial|paleoenvironment|palaeotemperature
+地球科学	冰冻圈	冰盖与冰川	冰盖|冰川|ice sheet|ice shelf|glacier|glacial melt|iceberg|subglacial|ice mass loss
+地球科学	冰冻圈	海冰变化	海冰|sea ice|sea-ice|arctic ice cover|antarctic sea ice
+地球科学	冰冻圈	积雪与冻土	冻土|积雪|permafrost|snow cover|snowpack|snow water equivalent|active layer thaw
+地球科学	海洋过程	洋流与环流	洋流|海洋环流|gulf stream|ocean circulation|overturning circulation|ocean current|ocean eddy|ocean heat transport|kuroshio
+地球科学	海洋过程	海浪与潮汐	海浪|潮汐|ocean tide|tidal current|ocean wave|internal tide|storm surge|coastal flooding
+地球科学	海洋过程	海洋生态与化学	海洋生态|ocean acidification|phytoplankton|marine biogeochemistry|ocean alkalinity|algal bloom|marine ecosystem
+地球科学	大气与气候	大气环流	大气环流|atmospheric circulation|jet stream|monsoon|atmospheric wave|stratospheric|polar vortex|atmospheric river
+地球科学	大气与气候	云与气溶胶	气溶胶|云微物理|aerosol|cloud microphysics|cloud formation|cloud radiative|cloud feedback
+地球科学	大气与气候	气候变率	气候变率|climate variability|el niño|el nino|enso|ocean dipole|climate forcing|global warming|climate sensitivity
+地球科学	大气与气候	极端气候事件	热浪|干旱|复合极端|heatwave|heat wave|drought|compound extreme|extreme rainfall|extreme heat
+地球科学	生态环境	植被与土地利用	植被|森林|vegetation|forest cover|tree cover|land use|land-use change|forest biomass
+地球科学	生态环境	生态系统变化	生态系统|生物多样性|ecosystem|biodiversity|species richness|ecological restoration|species distribution
+行星与空间科学	日地空间	磁层与太阳风	磁层|太阳风|magnetosphere|magnetospheric|solar wind|geomagnetic storm|magnetic reconnection|magnetopause|radiation belt
+行星与空间科学	日地空间	电离层与极光	电离层|极光|ionosphere|ionospheric|aurora|thermosphere|equatorial plasma bubble
+行星与空间科学	行星演化	行星表面与内部	行星|月壤|mars|martian|lunar|planetary surface|pluto|charon|asteroid|planetary interior
+行星与空间科学	天体观测	恒星与星系	星系|恒星|galaxy|stellar|black hole|supernova|gamma-ray burst|cosmology
+材料与物理	凝聚态物理	量子与拓扑态	量子态|拓扑态|topological insulator|quantum state|superconductor|ferromagnet|spintronic|quantum phase
+材料与物理	材料性质	电子与光学材料	光电材料|半导体|perovskite|semiconductor|photoluminescence|optoelectronic|photodetector|two-dimensional material
+材料与物理	能源材料	电池与储能	电池|储能|battery|batteries|lithium ion|lithium-ion|electrolyte|supercapacitor
+材料与物理	能源材料	能源转化与催化	催化|能源转化|electrocatalyst|catalysis|photocatalytic|hydrogen evolution|oxygen reduction|solar cell
+材料与物理	材料性质	结构与力学性能	力学性能|合金|alloy|tensile strength|mechanical properties|polymer composite|microstructure
+信息安全	多媒体取证	图像与视频取证	多媒体取证|图像伪造|image forensics|video forensics|image forgery|image manipulation detection|deepfake detection|media forensics
+信息安全	数字内容保护	水印与隐写分析	水印|隐写分析|watermarking|digital watermark|steganalysis|steganography|content authentication
+信息安全	身份认证	生物特征认证	生物特征|biometric authentication|fingerprint recognition|face verification|presentation attack detection|iris recognition
+信息安全	数据保护	隐私保护与密码协议	隐私保护|安全多方计算|privacy preserving|privacy-preserving|secure computation|homomorphic encryption|cryptographic protocol
+信息安全	系统防护	入侵与恶意行为检测	入侵检测|恶意行为检测|intrusion detection|malware detection|network threat detection|anomaly-based intrusion
+工业系统	制造系统	生产调度	生产调度|manufacturing scheduling|job shop scheduling|production scheduling|flexible job shop
+工业系统	电力系统	电网运行	电力系统|微电网|power grid|microgrid|power system|energy management|smart grid
+工业系统	工业通信	工业网络与边缘计算	工业网络|industrial internet of things|industrial network|industrial communication|industrial edge computing

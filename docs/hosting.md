@@ -1,38 +1,30 @@
-# 自托管网页和在线研究
+# 论文网站和远程 Qwen
 
-## 只发布词云、图表和论文检索
+## 打开网页
 
-先运行 README 中的 `demo` 或 `fetch`。将生成的 `site/` **里面的文件**一起上传到自己的 Hugging Face 静态 Space 根目录，保留生成的 `README.md` 与 `index.html` 在同一级。网页在浏览器内读取题录、构建词云、搜索和导出 CSV。默认的创新点入口显示服务不可用。[Hugging Face 静态 Space 文档](https://huggingface.co/docs/hub/spaces-sdks-static)
+打开「方向检索」，先在论文清单勾选论文。主题树每一层、方向检索结果以及桑基图中的清单都可以选择。本范围全选包含所有分页。切换刊会、方向或页面会保留勾选。
 
-## 为自己的 Space 接入远程 GPU
+在「找创新点」填写兼容 OpenAI Chat Completions 的 HTTPS API 地址、个人 Key 和模型 ID。「测试连接」成功后即可开始。浏览器把勾选名单按批次交给 Qwen。摘要读取器按 DOI、arXiv 编号，或严格匹配的题名和年份核对公共学术记录；每张阅读卡附上原句和出处。跳过的论文和原因也会留在报告中。所有摘要均缺失时可补充来源和摘要。
 
-本流程供运营者部署到自己管理的 Cloudflare 账户和推理主机。网页的公开配置只包含网关地址和验签公钥。邀请码、签名私钥、工作进程凭据和任务回执留在私有环境。
+每条创新点都显示挑战、相近工作、相对已有工作的增量、实现路线、对照实验、指标和证伪条件。三条写完后可下载一个完整 Markdown 报告。研究进度和结果存于当前浏览器的 IndexedDB。关页后重开同一浏览器，重新输入 Key 后可从已完成步骤继续。Key 仅驻留在当前页面内存，直接发往所填模型地址。
 
-1. 先在推理主机上走通 README 的本机研究流程，安装 `python -m pip install -e '.[research,hosting]'`。为同一个用户设置持久的运行目录、目录快照，以及自己的网页域名。域名使用浏览器访问静态站时的 **origin**，例如 `https://你的账号-你的项目.static.hf.space` 对应的实际英文域名。下面的路径需改成自己的路径。
+## 让模型服务接受网页请求
 
-   ```bash
-   export PAPER_ATLAS_HOME="$HOME/.local/share/paper-atlas"
-   export PAPER_ATLAS_SNAPSHOT="$PWD/.atlas/full/snapshot"
-   export PAPER_ATLAS_SITE_ORIGIN="https://your-account-your-project.static.hf.space"
-   python -m paper_trends.atlas_connect
-   ```
+Hugging Face 负责提供静态网页。用户的浏览器直接访问模型服务。公开 Space 的来源为 `https://lynchjames0315-paper-atlas.static.hf.space`。自部署时用开发者工具查看实际页面的 Origin。模型主机必须能由使用者的网络访问，域名证书要有效。
 
-2. 在自己的服务器终端按提示提供 Cloudflare Workers 管理令牌。此操作会在选定账户创建或更新一个 Worker 及 Durable Object。生成的 `$PAPER_ATLAS_HOME/ideas-private/public-config.json` 包含可随网页发布的参数。下列命令单独导出一份带研究入口的网站。将 `.atlas/connected-site/` 的内容发布到上一步指定的 Space。
+1. 在模型主机或它已有的反向代理上，为 `/v1/models`、`/v1/chat/completions` 开启 CORS。允许上述来源、`GET` 和 `POST`，允许请求头 `Authorization, Content-Type`。浏览器首先发出的 `OPTIONS` 不带 Key，服务应返回 204 或 200。实际请求及错误响应也应包含 `Access-Control-Allow-Origin`。模型服务继续核验实际请求的 Key。
+2. 如果现有网关使用 Python 标准库的 HTTP handler，可将本项目的 `atlas_cors.py` 放在网关程序旁，通过 `from atlas_cors import AtlasCorsMixin` 导入，再将原类的定义改为 `class Handler(AtlasCorsMixin, BaseHTTPRequestHandler):`。若原类自定义了 `end_headers`，应通过 `super().end_headers()` 调用父类。如果使用其他框架，按第一步配置其 CORS 中间件。重载的是模型网关进程。[可复用的网关配置](../research-gateway/atlas_cors.py)
+3. 在能够代表用户网络的电脑测试预检。将 `QWEN_BASE` 设为实际 API 地址（以 `/v1` 结尾）。
 
    ```bash
-   paper-atlas export --snapshot "$PAPER_ATLAS_SNAPSHOT" \
-     --ideas-config "$PAPER_ATLAS_HOME/ideas-private/public-config.json" \
-     --output .atlas/connected-site
+   curl -i -X OPTIONS "$QWEN_BASE/chat/completions" \
+     -H 'Origin: https://lynchjames0315-paper-atlas.static.hf.space' \
+     -H 'Access-Control-Request-Method: POST' \
+     -H 'Access-Control-Request-Headers: authorization,content-type'
    ```
 
-3. 在推理主机上保持 Qwen 服务和下面的连接进程运行。连接进程从主机主动连接网关，无需把模型端口开放给公网。生产部署可用本机进程管理器在重启后恢复两个服务。邀请码在同一私有目录的 `invite.txt`，由运营者单独分发。
+4. 打开公开网页，在「找创新点」输入个人 Key，点「测试连接」。勾选两篇能在来源中核实摘要的论文，从头运行一次，并在切换页面和重新打开后核对卡片及最终下载。错误码 401 表示需要核对 Key，预检 501 表示网关尚未处理浏览器的 OPTIONS 方法。
 
-   ```bash
-   python -m paper_trends.atlas_idea_worker
-   ```
+## 发布和更新题录
 
-4. 打开网页「方向检索 → 找创新点」，检查服务在线状态。后端关机或忙碌时，新请求会收到不可用或忙碌状态。服务接受的请求返回专属回执，可用来查进度和读取报告。
-
-## 更新目录
-
-`paper-atlas fetch --output <新目录>` 适合跟随公共 Space 的最新快照，也可以定时运行后切换自己的网站目录。每次输出的清单包含实际版本。自采集部署可以单独运行会议和期刊采集器。需要从自己的原始论文归档重新分类时，先安装 `.[research,catalogues,analysis,hosting]`，配置 `PAPER_ATLAS_ARCHIVE`、本地 Qwen 以及与索引匹配的嵌入和重排模型，用 `paper-trends atlas build` 建立原生基线。原生更新程序按基线合并新题录并验证计数，向 Hugging Face 发布时读取运营者显式配置的 `PAPER_ATLAS_HF_REPO`。[分类构建入口](../paper_trends/atlas.py) · [定时更新实现](../paper_trends/atlas_online_update.py)
+`paper-atlas demo` 生成小型样例，`paper-atlas fetch --output <新目录>` 固定公开 Space 的版本并重建静态网页，`paper-atlas serve --output <目录>` 在本机浏览。更新原生目录时，以出版方登记题录、官方学术数据库和会议清单对照，再校验 DOI 去重、各年卷的研究条目与主题树篇数。题录保留出处和已知的合法获取链接，全文由读者在来源页面访问。[更新程序](../paper_trends/atlas_online_update.py)

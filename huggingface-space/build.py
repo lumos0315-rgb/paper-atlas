@@ -26,10 +26,12 @@ from paper_trends.atlas_bibliography import (
     public_url,
 )
 
-CHUNK = 1024
+CHUNK = 256
 BUCKETS = 32
 TOKEN = re.compile(r"[a-z0-9]+|[\u3400-\u9fff]+")
 ASSETS = (
+    "legacy-study.js",
+    "venues.js", "study.js", "abstracts.js", "selection.js", "search-worker.js",
     "index.html",
     "atlas.js",
     "cloud.js",
@@ -187,6 +189,7 @@ def build(snapshot, output, ideas_config=None):
         data = output / "data"
         data.mkdir()
         index = [defaultdict(list) for _ in range(BUCKETS)]
+        stable_ids = []
         chunk = []
         n_papers = 0
         columns = {r["name"] for r in db.execute("pragma table_info(papers)")}
@@ -220,6 +223,7 @@ def build(snapshot, output, ideas_config=None):
                     source,
                     evidence,
                 ) = row
+                stable_ids.append(ident)
                 vol = editions[venue, year]
                 counts[vol].update(paths[leaf])
                 stream.write(struct.pack("<HH", vol, ids[leaf]))
@@ -244,9 +248,12 @@ def build(snapshot, output, ideas_config=None):
                 n_papers += 1
                 if len(chunk) == CHUNK:
                     dump(data / f"papers-{(n_papers - 1) // CHUNK}.json", chunk)
+                    dump(data / f"titles-{(n_papers - 1) // CHUNK}.json", [row[1] for row in chunk])
                     chunk = []
         if chunk:
             dump(data / f"papers-{(n_papers - 1) // CHUNK}.json", chunk)
+            dump(data / f"titles-{(n_papers - 1) // CHUNK}.json", [row[1] for row in chunk])
+        dump(data / "identity.json", stable_ids)
         for i, words in enumerate(index):
             dump(data / f"words-{i}.json", dict(sorted(words.items())))
         if n_papers != manifest["total"]:
@@ -287,6 +294,7 @@ def build(snapshot, output, ideas_config=None):
                 fields=quality["by_level"]["field"]["support"],
                 leaves=quality["by_level"]["leaf"]["support"],
             )
+    catalog["selection_index"] = 1
     published_coverage = []
     for ext in ("csv", "json"):
         file = snapshot / ("coverage." + ext)

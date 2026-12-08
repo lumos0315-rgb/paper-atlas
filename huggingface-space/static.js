@@ -1,8 +1,38 @@
 (() => {
   "use strict";
-  const requestedRoot = document.querySelector('meta[name="atlas-data-root"]')?.content.trim();
-  const base = new URL((requestedRoot || "./data").replace(/\/+$/, "") + "/", document.baseURI);
-  const cache = new Map();
+  const inWorker = typeof document === "undefined";
+  const requestedRoot = inWorker ? self.atlasDataRoot : document.querySelector('meta[name="atlas-data-root"]')?.content.trim();
+  const base = new URL((requestedRoot || "./data").replace(/[/]+$/, "") + "/", inWorker ? self.location.href : document.baseURI);
+  const cache = new Map(), queryCache = new Map(), scopes = new Map();
+  let identities, positionsByID;
+  const workers = new Map();
+  function background(name, params, signal, root = base.href) {
+    let channel = workers.get(root);
+    if (!channel) {
+      const worker = new Worker(new URL("./search-worker.js", document.baseURI));
+      channel = {worker, pending: new Map(), next: 0};
+      worker.onmessage = ({data}) => {
+        const request = channel.pending.get(data.id);
+        if (!request) return;
+        channel.pending.delete(data.id);
+        data.error ? request.reject(new Error(data.error)) : request.resolve(data.result);
+      };
+      worker.onerror = () => {
+        for (const request of channel.pending.values()) request.reject(new Error("目录读取中断，可重试"));
+        channel.pending.clear(); workers.delete(root); worker.terminate();
+      };
+      workers.set(root, channel);
+    }
+    return new Promise((resolve,reject) => {
+      const id = ++channel.next;
+      const abort = () => {channel.pending.delete(id);reject(new DOMException("已切换页面","AbortError"));};
+      if (signal?.aborted) {abort();return;}
+      signal?.addEventListener("abort",abort,{once:true});
+      const finish = fn => value => {signal?.removeEventListener("abort",abort);fn(value);};
+      channel.pending.set(id,{resolve:finish(resolve),reject:finish(reject)});
+      channel.worker.postMessage({id,name,params,base:root});
+    });
+  }
   const compare = (a, b) => a.localeCompare(b, "zh-CN");
   const pageSize = 20;
   let catalog, nodes, byID, paths, profiles, frequencies, directory;
@@ -14,6 +44,10 @@
         return binary ? response.arrayBuffer() : response.json();
       }).catch((err) => { cache.delete(name); throw err; });
       cache.set(name, result);
+      if (cache.size > 160) {
+        const oldest = [...cache.keys()].find(k => /^(papers|titles)-/.test(k));
+        if (oldest && oldest !== name) cache.delete(oldest);
+      }
     }
     return cache.get(name);
   }
@@ -25,6 +59,10 @@
     const data = await file("catalog.json");
     if (catalog) return;
     catalog = data;
+    for (const volume of catalog.venues) {
+      volume.venue = AtlasVenues.label(volume.venue);
+      volume.type = AtlasVenues.kind(volume.venue);
+    }
     nodes = data.nodes;
     byID = new Map(nodes.map((node, i) => [node.id, i]));
     paths = nodes.map((node) => {
@@ -46,19 +84,23 @@
   const volumeOf = (doc) => directory.getUint16(doc * 4, true);
   const leafOf = (doc) => directory.getUint16(doc * 4 + 2, true);
   function scope(params) {
+    const key = JSON.stringify([params.sourceType || "", params.venue || "", params.year || ""]);
+    if (scopes.has(key)) return scopes.get(key);
     if (params.year && !/^\d+$/.test(String(params.year))) throw new Error("年份无效");
     if (params.venue && !catalog.venues.some((v) => v.venue === params.venue))
       throw new Error("选择的来源不在本库清单中");
     const volumes = new Set(), counts = new Uint32Array(nodes.length), coverage = new Set();
     for (const [i, v] of catalog.venues.entries()) {
       if (params.venue && v.venue !== params.venue || params.year && String(v.year) !== String(params.year)) continue;
+      if (!AtlasVenues.matches(v.venue,params.sourceType)) continue;
       volumes.add(i);
       coverage.add(v.coverage);
       counts[byID.get("root")] += v.count;
       for (const [leaf, n] of v.leaves) for (const parent of paths[leaf]) counts[parent] += n;
     }
     const note = params.venue ? (coverage.size === 1 ? [...coverage][0] : "按本库所选来源统计") : "本库去重论文";
-    return { counts, volumes, note };
+    if (scopes.size >= 48) scopes.delete(scopes.keys().next().value);
+    const result = {counts,volumes,note};scopes.set(key,result);return result;
   }
   function position(id) {
     const i = byID.get(id || "root");
@@ -97,14 +139,23 @@
         path: nodePath(leafOf(doc)), tags: tags.map((k) => nodes[k].label) };
     });
   }
-  function selectIDs(s, i, offset, limit) {
-    const all = nodes[i].id === "root", ids = [];
-    for (let doc = 0; doc < catalog.total && ids.length < limit; doc++) {
-      if (!s.volumes.has(volumeOf(doc)) || (!all && !paths[leafOf(doc)].includes(i))) continue;
-      if (offset > 0) offset--;
-      else ids.push(doc);
+  const matchesByScope=new Map();
+  function selectIDs(s,i,offset,limit) {
+    const root=nodes[i].id==="root";
+    if(root && s.volumes.size===catalog.venues.length) {
+      const length=Math.max(0,Math.min(limit,catalog.total-offset));
+      return Array.from({length},(_,j)=>offset+j);
     }
-    return ids;
+    const key=JSON.stringify([[...s.volumes],i]);
+    let docs=matchesByScope.get(key);
+    if(!docs){
+      docs=[];
+      for(let doc=0;doc<catalog.total;doc++)
+        if(s.volumes.has(volumeOf(doc))&&(root||paths[leafOf(doc)].includes(i)))docs.push(doc);
+      if(matchesByScope.size>=12)matchesByScope.delete(matchesByScope.keys().next().value);
+      matchesByScope.set(key,docs);
+    }
+    return docs.slice(offset,offset+limit);
   }
   async function papers(s, i, page, signal) {
     const total = s.counts[i];
@@ -224,7 +275,7 @@
     related.sort((a, b) => scores[b] - scores[a] || s.counts[b] - s.counts[a] || compare(nodes[a].label, nodes[b].label));
     return { scores, related };
   }
-  async function search(s, text, signal) {
+  async function queryRanking(s, text, signal) {
     const query = parseQuery(text), { scores, related } = leafScores(query, s);
     const lexical = new Float32Array(catalog.total);
     const hits = new Uint16Array(catalog.total);
@@ -261,29 +312,93 @@
     }
     ranking.sort((a, b) => b.score - a.score || a.doc - b.doc);
     const shortlist = ranking.slice(0, 36);
-    const rows = await records(shortlist.map((r) => r.doc), signal);
+    const titles = await shortTitles(shortlist.map(r=>r.doc), signal);
     for (const [j, r] of shortlist.entries()) {
-      const row = rows[j], t = fold(row.title), titleTokens = new Set(tokens(t));
+      const t = fold(titles[j]), titleTokens = new Set(tokens(t));
       const direct = [...titleTokens].filter((w) => query.title.has(w));
       if (query.concepts.length >= 2) {
         const coverage = conceptCoverage(query.concepts, (w) => titleTokens.has(w));
         r.score = r.score * (0.45 + 0.55 * coverage) + 12 * coverage;
       }
       if (t.includes(query.clean) && query.clean.length > 2) r.score += t === query.clean ? 800 : 80;
-      row.reason = direct.length ? "题名匹配 " + direct.slice(0, 6).join("、") + "。"
+      r.reason = direct.length ? "题名匹配 " + direct.slice(0, 6).join("、") + "。"
                                  : "主分类为「" + nodes[r.leaf].label + "」，与输入的研究方向匹配。";
-      r.paper = row;
     }
     shortlist.sort((a, b) => b.score - a.score || a.doc - b.doc);
-    const top = shortlist.filter((r) => r.score >= Math.min(32, shortlist[0].score * 0.55)).slice(0, 12);
-    const matched = new Map();
+    const threshold = shortlist.length ? Math.min(32, shortlist[0].score * 0.55) : Infinity;
+    const ordered = [...shortlist, ...ranking.slice(shortlist.length)].filter(r => r.score >= threshold);
+    const top = ordered.slice(0,12), matched = new Map();
     for (const r of top) matched.set(r.leaf, (matched.get(r.leaf) || 0) + 1);
-    const choices = [...new Set([...related.slice(0, 3), ...matched.keys(), ...related])].slice(0, 5);
-    return {
-      mode: "静态题录检索", message: "按题名和中英文分类词匹配，可点击来源核对",
-      papers: top.map((r) => r.paper),
-      topics: choices.map((i) => ({ id: nodes[i].id, label: nodes[i].label, path: nodePath(i), count: s.counts[i], matched: matched.get(i) || 0 })),
-    };
+    const choices = [...new Set([...related.slice(0,3), ...matched.keys(), ...related])].slice(0,5);
+    return {docs:ordered.map(r=>r.doc), reasons:new Map(shortlist.map(r=>[r.doc,r.reason])),
+      topics:choices.map(i=>({id:nodes[i].id,label:nodes[i].label,path:nodePath(i),count:s.counts[i],matched:matched.get(i)||0}))};
+  }
+  async function shortTitles(docs, signal) {
+    if (!catalog.selection_index) return (await records(docs, signal)).map(p=>p.title);
+    return Promise.all(docs.map(async doc=>(await file("titles-"+Math.floor(doc/catalog.chunk)+".json"))[doc%catalog.chunk]));
+  }
+  function ranked(s, p, signal) {
+    const key = JSON.stringify([p.q,p.venue||"",p.year||"",p.sourceType||""]);
+    if (!queryCache.has(key)) {
+      if (queryCache.size >= 6) queryCache.delete(queryCache.keys().next().value);
+      queryCache.set(key,queryRanking(s,p.q,signal).catch(e=>{queryCache.delete(key);throw e;}));
+    }
+    return queryCache.get(key);
+  }
+  async function search(s, p, signal) {
+    const result = await ranked(s,p,signal);
+    const size=12, page=Math.max(1,Math.min(+p.page||1,Math.ceil(result.docs.length/size)||1));
+    const docs=result.docs.slice((page-1)*size,page*size), rows=await records(docs,signal);
+    rows.forEach((row,j)=>{row.reason=result.reasons.get(docs[j]) || "题名或研究主题与方向匹配。";});
+    return {mode:"静态题录检索",message:"按题名和中英文分类词匹配",papers:rows,topics:result.topics,
+      total:result.docs.length,page,page_size:size};
+  }
+  async function idList() {
+    if (!identities) {
+      if (catalog.selection_index) identities = await file("identity.json");
+      else {
+        const list=[];
+        for (let start=0;start<catalog.total;start+=catalog.chunk) {
+          const block=await file("papers-"+Math.floor(start/catalog.chunk)+".json");list.push(...block.map(r=>r[0]));
+        }
+        identities=list;
+      }
+      if (identities.length !== catalog.total) throw new Error("论文索引版本不符");
+    }
+    return identities;
+  }
+  async function members(s,p,i,signal) {
+    const ids=await idList();await loadDirectory();check(signal);
+    const docs=p.q ? (await ranked(s,p,signal)).docs : selectIDs(s,i,0,catalog.total);
+    return docs.map(doc=>ids[doc]);
+  }
+  let pickedCache;
+  async function pickedCount(p,signal) {
+    if(!pickedCache||pickedCache.version!==p.version) {
+      const selected=await new Promise((resolve,reject)=>{
+        const open=indexedDB.open("paper-atlas-workspace",1);open.onerror=()=>reject(open.error);
+        open.onsuccess=()=>{const db=open.result,tx=db.transaction("picked"),r=tx.objectStore("picked").getAll();
+          r.onsuccess=()=>{const data=new Set();for(const bucket of r.result)for(const id of bucket)data.add(id);resolve(data);};
+          r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();};
+      });
+      pickedCache={version:p.version,selected};
+    }
+    const selected=pickedCache.selected, ids=await idList();await loadDirectory();
+    if(!positionsByID)positionsByID=new Map(ids.map((id,i)=>[id,i]));
+    const rules=[];
+    for(const item of p.scopes){const s=scope(item),i=position(item.node);
+      rules.push({s,i,docs:item.q?new Set((await ranked(s,item,signal)).docs):null});}
+    let count=0;
+    for(const id of selected){const doc=positionsByID.get(id);if(doc===undefined)continue;
+      if(rules.some(({s,i,docs})=>docs?docs.has(doc):s.volumes.has(volumeOf(doc))&&
+        (nodes[i].id==="root"||paths[leafOf(doc)].includes(i))))count++;}
+    return count;
+  }
+  async function references(p,signal) {
+    const ids=await idList();await loadDirectory();
+    if (!positionsByID) positionsByID=new Map(ids.map((id,i)=>[id,i]));
+    const docs=p.ids.map(id=>positionsByID.get(id)).filter(Number.isInteger);
+    return records(docs,signal);
   }
   function csvLine(fields) {
     return fields.map((value) => {
@@ -318,15 +433,22 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
-  window.PaperAtlasStatic = {
+  globalThis.PaperAtlasStatic = {
+    dataRoot: base.href,
     async get(name, params = {}, signal) {
+      params={...params,venue:AtlasVenues.label(params.venue)};
+      if (!inWorker && typeof Worker !== "undefined" && ["search","ids","refs","pickedCount","papers"].includes(name))
+        return background(name,params,signal,params.dataRoot || base.href);
       await init();
       check(signal);
       if (name === "catalog") return catalog;
       const s = scope(params), i = position(params.node);
       if (name === "topics") return topics(s, i);
       if (name === "papers") return papers(s, i, params.page, signal);
-      if (name === "search") return search(s, params.q, signal);
+      if (name === "search") return search(s, params, signal);
+      if (name === "pickedCount") return pickedCount(params,signal);
+      if (name === "ids") return members(s,params,i,signal);
+      if (name === "refs") return references(params,signal);
       throw new Error("未知目录请求");
     },
     exportHref: (params) => "#csv?" + new URLSearchParams(params).toString(),

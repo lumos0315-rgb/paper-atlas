@@ -287,6 +287,8 @@ def materialize(folder, stage):
             db.execute("""update papers set pdf=f.path from (select id,min(path) as path from stage.local_files group by id) f
                        where papers.id=f.id and coalesce(papers.pdf,'')=''""")
         db.execute("insert into search_fts(search_fts) values('rebuild')")
+        from .atlas_journal_fields import extend
+        journal_taxonomy = extend(db, out, base, version)
         db.execute("delete from totals")
         db.execute("""insert into totals select p.venue,p.year,t.node,count(*) from papers p join paths t on t.leaf=p.leaf
                      group by p.venue,p.year,t.node""")
@@ -401,6 +403,8 @@ def materialize(folder, stage):
             open_links=scalar("select count(*) from papers where open_url<>''"),
             source_count=scalar("select count(distinct venue) from volumes"),
         )
+    if journal_taxonomy:
+        manifest["taxonomy"] = journal_taxonomy
     write_json(out / "manifest.json", manifest)
     final = root / generation
     out.rename(final)

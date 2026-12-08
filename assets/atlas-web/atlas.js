@@ -21,7 +21,8 @@
     const p = new URL(url, document.baseURI).searchParams;
     const term = (p.get("q") || "").trim().slice(0, 300);
     return {
-      venue: (p.get("venue") || "").slice(0, 220),
+      venue: AtlasVenues.label((p.get("venue") || "").slice(0, 220)),
+      sourceType: ["conference","journal","other"].includes(p.get("type")) ? p.get("type") : "",
       year: (p.get("year") || "").slice(0, 8),
       node: (p.get("node") || "root").slice(0, 160),
       page: Math.max(1, parseInt(p.get("page"), 10) || 1),
@@ -32,10 +33,12 @@
   }
   function href(route) {
     const p = new URLSearchParams();
+    if (route.sourceType) p.set("type",route.sourceType);
     if (route.venue) p.set("venue", route.venue);
     if (route.year) p.set("year", route.year);
     if (route.view === "search") {
       p.set("view", "search");
+      if (route.page > 1) p.set("page",route.page);
       if (route.q) p.set("q", route.q);
       if (route.where === "all") p.set("where", "all");
     } else {
@@ -75,7 +78,7 @@
   function navigate(route, { replace = false, focus = false } = {}) {
     rememberView();
     const next = href(route);
-    if (next !== location.pathname + location.search)
+    if (next !== location.pathname + location.search || location.hash)
       window.history[replace ? "replaceState" : "pushState"](null, "", next);
     renderRoute();
     if (focus) query.focus();
@@ -92,6 +95,7 @@
   function mapRoute(node, scope = state.route, page = 1) {
     return {
       venue: scope?.venue || "",
+      sourceType: scope?.sourceType || "",
       year: scope?.year || "",
       view: "map",
       node: String(node || "root"),
@@ -100,7 +104,7 @@
   }
   function contextTitle(scope) {
     const year = String(scope?.year ?? "") === "0" ? "年份待核" : scope?.year;
-    const parts = [scope?.venue, year].filter(Boolean);
+    const parts = [scope?.venue || ({conference:"会议",journal:"期刊",other:"其他来源"}[scope?.sourceType]), year].filter(Boolean);
     return parts.join(" ") || "全库";
   }
   function scopedHeading(scope, caption) {
@@ -108,10 +112,11 @@
     return name + (/[A-Za-z0-9)]$/.test(name) ? " " : "") + caption;
   }
   function filters(scope) {
-    return { venue: scope.venue || "", year: scope.year || "" };
+    return { venue: scope.venue || "", year: scope.year || "", sourceType:scope.sourceType || "" };
   }
   function setControls(route) {
     const rows = state.catalog?.venues || [];
+    $("#venue-kind").value=route.sourceType || (route.venue ? AtlasVenues.kind(route.venue) : "");
     const years = [
       ...new Set(
         rows
@@ -130,9 +135,9 @@
     searchWhere.value = route.where;
     searchWhere.options[0].textContent = route.venue
       ? (["预印本", "出处待核"].includes(route.venue) ? "所选来源" : "所选刊会")
-      : "所选年份";
+      : route.sourceType ? "所选来源类型" : "所选年份";
     searchWhere.title = "选择检索范围，当前筛选为" + contextTitle(route);
-    searchWhere.closest("label").hidden = !route.year && !route.venue;
+    searchWhere.closest("label").hidden = !route.year && !route.venue && !route.sourceType;
     if (query !== document.activeElement || route.view === "search") query.value = route.q;
   }
   function setVenues(year, chosen = "", keepInvalid = false) {
@@ -140,7 +145,7 @@
     const venues = [
       ...new Set(
         rows
-          .filter((r) => !year || String(r.year) === year)
+          .filter((r) => (!year || String(r.year) === year) && AtlasVenues.matches(r.venue,$("#venue-kind").value))
           .map((r) => String(r.venue || ""))
           .filter(Boolean)
       ),
@@ -153,11 +158,11 @@
     venueSelect.value = venues.includes(chosen) ? chosen : "";
   }
   function scopeCount(scope) {
-    if (!scope.venue && !scope.year) return state.catalog?.total;
+    if (!scope.venue && !scope.year && !scope.sourceType) return state.catalog?.total;
     return (state.catalog?.venues || [])
       .filter(
         (r) =>
-          (!scope.venue || r.venue === scope.venue) &&
+          AtlasVenues.matches(r.venue,scope.sourceType) && (!scope.venue || r.venue === scope.venue) &&
           (!scope.year || String(r.year) === scope.year)
       )
       .reduce((n, r) => n + plus(r.count), 0);
@@ -172,7 +177,7 @@
   }
   function scopeCoverage(route, raw) {
     const direct = coverageText(raw);
-    if (route.node === "root" && !route.venue && !route.year && Number.isFinite(Number(state.catalog?.pdfs)))
+    if (route.node === "root" && !route.venue && !route.year && !route.sourceType && Number.isFinite(Number(state.catalog?.pdfs)))
       return (
         "全库有 " +
         count(state.catalog.pdfs) +
@@ -202,7 +207,7 @@
     ];
     if (!search && route.node === "root" && fields !== undefined)
       items.push(count(fields) + " 个一级领域");
-    if (!search && !route.venue && !route.year && route.node === "root" && state.catalog?.leaves)
+    if (!search && !route.venue && !route.year && !route.sourceType && route.node === "root" && state.catalog?.leaves)
       items.push(count(state.catalog.leaves) + " 个细主题");
     $("#scope-summary").innerHTML = items.join(" &nbsp;·&nbsp; ");
     $("#browse-nav").toggleAttribute("aria-current", !search);
@@ -211,7 +216,7 @@
     else $("#search-nav").setAttribute("aria-current", "page");
     const last = state.lastMap;
     const mapTarget =
-      last && last.venue === route.venue && last.year === route.year
+      last && last.venue === route.venue && last.year === route.year && last.sourceType === route.sourceType
         ? last
         : mapRoute("root", route);
     $("#browse-nav").href = href(mapTarget);
@@ -290,7 +295,7 @@
   function note(text) {
     if (!text) return "";
     const kinds = state.catalog?.text_kinds;
-    const all = state.route?.node === "root" && !state.route.venue && !state.route.year;
+    const all = state.route?.node === "root" && !state.route.venue && !state.route.year && !state.route.sourceType;
     const weak = state.catalog?.signals?.["较弱"];
     const check = state.catalog?.classification_check;
     const assessment = check
@@ -581,7 +586,8 @@
     return (
       '<li class="paper-item" data-id="' +
       esc(p.id) +
-      '"><article><h3>' +
+      '"><article><label class="pick-paper"><input type="checkbox" data-pick value="' + esc(p.id) + '" aria-label="勾选 ' + esc(p.title||p.id) + '" ' +
+      (window.AtlasSelection?.has(p.id) ? "checked" : "") + '> 选入研究</label><h3>' +
       esc(p.title || p.id) +
       '</h3><div class="paper-meta">' +
       meta.join("") +
@@ -716,7 +722,7 @@
       })
       .join("");
     const more =
-      route.where !== "all" && (route.venue || route.year)
+      route.where !== "all" && (route.venue || route.year || route.sourceType)
         ? '<a class="action ghost" data-route href="' +
           esc(href({ ...route, where: "all" })) +
           '">在全库检索</a>'
@@ -747,9 +753,41 @@
         : empty("当前范围没有足够证据的论文", "可换用更具体的任务词，或调整搜索范围。", more)) +
       "</section></div>";
   }
+  function attachPickList(data,route,signal) {
+    if (!window.AtlasSelection || !data.node) return;
+    const params={...filters(route),node:data.node.id};
+    const total=Number(data.node.count)||0;
+    const existing=content.querySelector(".papers-panel");
+    const bar=document.createElement("div");
+    if(existing) existing.querySelector(".section-head").after(bar);
+    else {
+      const panel=document.createElement("section");panel.className="panel directory-papers";
+      const detail=document.createElement("details");
+      detail.innerHTML='<summary>浏览本分类论文</summary><div class="directory-rows"></div><nav class="pick-pages"></nav>';
+      panel.append(bar,detail);content.append(panel);
+      const body=detail.querySelector(".directory-rows"),nav=detail.querySelector("nav");
+      let page=1,mark=0,filled=false;
+      async function show() {
+        const turn=++mark;body.textContent="正在读取论文…";
+        try{const result=await getJSON("papers",{...params,page},signal);
+          if(signal.aborted||turn!==mark)return;
+          body.innerHTML='<ol class="list-papers">'+result.papers.map(p=>paperItem(p,route)).join("")+'</ol>';
+          filled=true;nav.replaceChildren();
+          const pages=Math.ceil(result.total/result.page_size);
+          for(const [name,by] of [["上一页",-1],["下一页",1]]){const el=document.createElement("button");
+            el.type="button";el.className="page-btn";el.textContent=name;el.disabled=page+by<1||page+by>pages;
+            el.onclick=()=>{page+=by;show();};nav.append(el);}
+          nav.append(document.createTextNode("第 "+page+" / "+Math.max(1,pages)+" 页"));
+        }catch(e){if(!signal.aborted)body.textContent=e.message;}
+      }
+      detail.ontoggle=()=>{if(detail.open&&!filled)show();};
+    }
+    AtlasSelection.scopeControl(bar,[params],total);
+  }
   async function renderRoute() {
     const route = parseRoute();
     state.route = route;
+    window.dispatchEvent(new CustomEvent("atlas-route",{detail:route}));
     const position = positions.get(href(route));
     if (route.view === "map") state.lastMap = { ...route };
     state.controller?.abort();
@@ -772,9 +810,23 @@
     try {
       if (route.view === "search") {
         const scope = route.where === "all" ? { venue: "", year: "" } : route;
-        const data = await getJSON("search", { ...filters(scope), q: route.q }, controller.signal);
+        const data = await getJSON("search", { ...filters(scope), q: route.q, page:route.page }, controller.signal);
         if (controller.signal.aborted) return;
         renderSearch(data, route, scope);
+        const parent=content.querySelector(".results-panel");
+        if(parent && window.AtlasSelection) {
+          const params={...filters(scope),q:route.q};
+          const bar=document.createElement("div");parent.querySelector(".section-head").after(bar);
+          AtlasSelection.scopeControl(bar,[params],data.total??data.papers.length);
+          const total=data.total??data.papers.length, pages=Math.ceil(total/(data.page_size||12));
+          if(pages>1){
+            const nav=document.createElement("nav");nav.className="pick-pages";
+            for(const [label,page] of [["上一页",route.page-1],["下一页",route.page+1]]) {
+              if(page<1||page>pages)continue;const link=document.createElement("a");link.className="page-btn";
+              link.href=href({...route,page});link.dataset.route="";link.textContent=label;nav.append(link);}
+            nav.append(document.createTextNode("第 "+route.page+" / "+pages+" 页"));parent.append(nav);
+          }
+        }
         announce("已返回 " + count(data.papers?.length) + " 篇推荐论文");
       } else {
         const params = { ...filters(route), node: route.node };
@@ -796,6 +848,7 @@
           if (controller.signal.aborted) return;
           renderLeaf(data, result, route);
         }
+        attachPickList(data,route,controller.signal);
         announce(
           contextTitle(route) +
             "，" +
@@ -826,12 +879,14 @@
     const target = parseRoute(a.href);
     navigate(target, { focus: a.id === "search-nav" && !target.q });
   }
+  $("#venue-kind").addEventListener("change",()=>setVenues(yearSelect.value,venueSelect.value));
   yearSelect.addEventListener("change", () => setVenues(yearSelect.value, venueSelect.value));
   $("#scope-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const route = state.route || parseRoute();
     navigate({
       ...route,
+      sourceType: $("#venue-kind").value,
       year: yearSelect.value,
       venue: venueSelect.value,
       node: "root",
@@ -890,6 +945,7 @@
     $("#scope-apply").disabled = true;
     try {
       state.catalog = await getJSON("catalog", { quality: "1" });
+      for (const volume of state.catalog.venues) volume.venue=AtlasVenues.label(volume.venue);
       const raw = state.catalog.updated;
       if (raw) {
         const timestamp = new Date(raw),

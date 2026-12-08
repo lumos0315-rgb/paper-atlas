@@ -281,7 +281,8 @@ class Research:
             return 200, dict(
                 data,
                 status="error",
-                message="研究任务未完成。请稍后重试；服务已保留本次检查点。",
+                message="研究任务未完成，已保留阶段材料。",
+                partial_report=(work / "report.md").read_text(encoding="utf-8") if (work / "report.md").is_file() else "",
             )
         return 200, dict(
             data,

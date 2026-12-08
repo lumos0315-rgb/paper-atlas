@@ -1,0 +1,68 @@
+神经科学	脑感知机制	神经编码	efficient neural coding|neuronal coding of sensory stimuli|sensory neural codes|psychophysical discrimination thresholds|perceptual biases in psychophysics|neuronal coding|perceptual bias and discriminability|optimal neural codes|neural coding of stimuli|sensory information in a neural code
+神经科学	脑感知机制	视觉皮层建模	visual cortical responses|primate ventral stream|neural responses in visual cortex|modeling the primate visual system|brain-like visual representations|visual cortex|primary visual cortex|ventral visual stream|primate visual cortex|visual cortical neurons
+神经科学	脑感知机制	听觉皮层建模	auditory cortical responses|auditory cortex|neural encoding of speech in the brain|auditory receptive fields|speech processing in the brain|auditory midbrain|auditory cortical encoding|neural encoding of continuous speech
+神经科学	脑活动建模	神经群体动力学	neural population dynamics|neuronal population activity|latent dynamics of neural recordings|neural population responses|simultaneously recorded neurons|population dynamics of neurons|neural population activity|neural population modeling
+神经科学	脑活动建模	神经脉冲分析	neural spike trains|spike sorting|spike train analysis|neural spike inference|spiking activity of neurons
+神经科学	脑活动建模	突触可塑性	synaptic plasticity|spike timing dependent plasticity|biological synaptic learning rules|plasticity in cortical circuits
+神经科学	脑活动建模	脑功能连接	functional brain connectivity|functional connectome|effective connectivity of brain networks|brain connectivity estimation
+神经科学	脑活动建模	脑成像信号解码	decoding brain activity from fMRI|fMRI brain decoding|functional magnetic resonance imaging decoding|visual stimulus reconstruction from brain activity|brain encoding models
+控制理论	反馈控制	模型预测控制	model predictive control|receding horizon control|differentiable MPC|model-predictive controller
+控制理论	反馈控制	最优反馈控制	optimal control|linear quadratic regulator|linear quadratic control|optimal feedback control|Hamilton Jacobi Bellman equation
+控制理论	反馈控制	自适应控制	adaptive control|adaptive feedback control|model reference adaptive control|online adaptation of controllers
+控制理论	反馈控制	鲁棒控制	robust control|robust feedback control|H-infinity control|robust output feedback
+控制理论	系统安全	可达集分析	reachability analysis|reachable set computation|Hamilton-Jacobi reachability|backward reachable sets|reach-avoid control
+控制理论	系统安全	控制屏障函数	control barrier functions|barrier certificate for control|neural barrier certificates|safety filters for dynamical systems
+控制理论	系统安全	闭环稳定性	Lyapunov stability analysis|control Lyapunov function|stability of closed-loop systems|neural Lyapunov functions
+具身智能	机器人感知	机器人动力学辨识	learning robot dynamics|inverse dynamics learning for robots|robot forward dynamics|forward and inverse dynamics learning|robot dynamics identification|robot forward dynamics model|rigid-body forward dynamics|inverse robot dynamics|robot system identification|robot inverse dynamics
+具身智能	机器人策略	机器人遥操作	robot teleoperation|robotic telemanipulation|bimanual teleoperation|exoskeleton teleoperation|robot teleoperators|robot teleoperation interface|teleoperation|whole-body teleoperation|bilateral teleoperation|telemanipulation
+具身智能	机器人策略	机器人策略评测	evaluating robot policies|robot manipulation benchmarks|benchmark for robot learning|testing vision-language-action models|robot policy evaluation
+具身智能	机器人操作	多指抓取	multi-fingered grasping|multi-finger grasp synthesis|dexterous grasp synthesis|anthropomorphic grasp planning
+具身智能	空间导航	机器人避障	mobile robot obstacle avoidance|robot collision avoidance|robot navigation in crowds|social navigation for robots|crowd navigation|collision avoidance for mobile robots|robot collision-free navigation
+自动驾驶	道路感知	驾驶未知物体检测	unknown object detection in autonomous driving|open-world perception in autonomous driving|road obstacle anomaly detection|open-set instance segmentation for driving|anomaly segmentation in road scenes|road anomaly detection|road anomaly segmentation|unexpected road obstacles|unknown instances for autonomous driving
+高效计算	自适应推理	提前退出推理	early-exit inference|early exiting networks|dynamic early-exiting networks|anytime prediction|early exit neural networks|early exit|early exiting|adaptive computation time|anytime classification|dynamic early exit
+高效计算	分布式学习	计算图设备分配	device placement|operator placement|computation graph partitioning across devices|distributed training placement|heterogeneous device mapping
+视觉识别	图像分类	开放集识别	open set recognition|open-set visual recognition|open world recognition|rejecting unknown classes in visual recognition
+视觉识别	图像分类	图像情感识别	visual sentiment analysis|image emotion recognition|affective image classification|visual emotion recognition|predicting emotions evoked by images
+视觉识别	目标检测	开放世界目标检测	open-world object detection|incremental open-world detection|detecting previously unseen object categories|OWOD
+视觉识别	局部特征	线段检测	image line segment detection|wireframe parsing|line segment matching|vanishing point detection|line segment detection|line segment detector|wireframe detection
+多模态理解	情感理解	多模态情感分析	multimodal sentiment analysis|multimodal opinion sentiment|audio-visual sentiment recognition|multimodal aspect-based sentiment analysis
+多模态理解	情感理解	多模态情绪识别	multimodal emotion recognition|audio-visual emotion recognition|emotion recognition in multimodal conversations|multimodal affect recognition
+图像处理	图像编码	图像美学评价	image aesthetics assessment|image aesthetic assessment|image aesthetic quality|photographic aesthetics prediction
+图像处理	计算成像	图像拼接	image stitching|panorama stitching|panoramic image stitching|image mosaicing
+图像处理	计算成像	偏振成像	polarization imaging|shape from polarization|polarimetric imaging|polarization-based shape reconstruction
+图像处理	计算成像	高光谱重建	hyperspectral image reconstruction|spectral reconstruction from RGB|spectral compressive imaging|hyperspectral image recovery
+图像处理	图像复原	图像去摩尔纹	image demoiréing|image demoireing|moire pattern removal|moire removal in images
+三维视觉	形状建模	物体六维位姿	6d object pose estimation|6d pose estimation|category-level object pose estimation|object pose estimation|6d object pose tracking
+三维视觉	形状建模	三维网格变形	mesh deformation|3d shape deformation|non-rigid shape deformation|mesh editing
+三维视觉	场景重建	室内布局估计	room layout estimation|indoor layout estimation|panoramic room layout|recovering room layouts
+计算机图形学	图形渲染	光线传输模拟	Monte Carlo rendering|path tracing|light transport simulation|neural importance sampling for rendering
+计算机图形学	图形渲染	可微渲染	differentiable rendering|differentiable rasterization|inverse graphics with differentiable renderers
+计算机图形学	图形渲染	神经着色	neural shading|neural deferred shading|neural surface shading|appearance shading|screen-space shading
+计算机图形学	几何处理	曲面参数化	mesh parameterization|surface parameterization|UV mapping|uv unwrapping
+计算机图形学	几何处理	网格简化	mesh simplification|mesh decimation|surface remeshing|adaptive remeshing
+计算机图形学	几何处理	形状骨架提取	shape skeleton extraction|mesh skeletonization|medial axis transform|curve skeleton extraction
+人体视觉	人物识别	人脸呈现攻击检测	face anti-spoofing|face presentation attack detection|face liveness detection|presentation attack detection
+人体视觉	人物识别	人脸关键点定位	facial landmark detection|facial landmark localization|face alignment|facial keypoint detection
+人体视觉	人体姿态	手势识别	hand gesture recognition|dynamic gesture recognition|hand gesture classification|gesture spotting
+自然语言处理	语言生成	手语翻译	sign language translation|continuous sign language recognition|sign language processing|sign-to-text translation
+自然语言处理	信息抽取	关键短语抽取	keyphrase extraction|keyword extraction|keyphrase generation|automatic keyphrase extraction
+自然语言处理	文本问答	表格问答	table question answering|question answering over tables|tabular question answering|table reasoning
+信息检索	视觉搜索	车辆重识别	vehicle re-identification|vehicle reidentification|vehicle ReID|cross-camera vehicle retrieval
+信息检索	文献与网页检索	生成式搜索	generative search engines|generative information retrieval|generative engine optimization|generative search citations
+音频处理	音乐与声音	声源定位	sound source localization|acoustic source localization|direction of arrival estimation|localizing sound sources with microphone arrays
+音频处理	音乐与声音	乐器声部分离	music source separation|singing voice separation|instrument source separation|music demixing
+机器学习	数据选择	训练样本重加权	example reweighting|training sample reweighting|meta re-weighting|instance weighting for robust learning|learning to reweight examples|sample reweighting|sample re-weighting|reweighting training examples|instance reweighting
+机器学习	表征学习	随机特征核近似	random fourier features|random feature approximation|kernel approximation with random features|deterministic fourier features
+机器学习	少标注学习	增量少样本分类	few-shot class-incremental learning|incremental few-shot learning|few shot class incremental|few-shot incremental classification
+统计学习	概率推断	贝叶斯神经网络	Bayesian neural networks|Bayesian deep learning|posterior inference in Bayesian neural networks|neural network weight posterior
+科学计算	物理仿真	哈密顿动力学	Hamiltonian neural networks|port-Hamiltonian systems|Hamiltonian dynamics learning|Lagrangian neural networks|symplectic dynamical systems
+数据挖掘	异常识别	网络异常检测	network intrusion detection|network anomaly detection|anomaly detection in blockchain networks|network traffic anomaly|intrusion detection systems
+博弈决策	博弈求解	追逃博弈	pursuit-evasion games|pursuit evasion|reach-avoid games|pursuer evader
+知识推理	逻辑建模	加权模型计数	weighted model counting|probabilistic model counting|approximate model counting|knowledge compilation
+可信学习	模型解释	实例级解释	example-based explanations|prototype-based explanations|influence functions for interpretability|counterexample explanations|training data attribution|training example attribution|valuation with influence functions|example based interpretability
+计算机图形学	图形渲染	渲染抗锯齿	anti-aliasing neural rendering|anti-aliasing neural radiance fields|anti-aliasing font rendering|temporal anti-aliasing for rendering
+机器学习	经典预测模型	特征交互建模	factorization machines|feature interaction learning|feature interaction networks|high-order feature interactions
+医学影像	影像识别	医学影像异常检测	medical anomaly detection|medical image anomaly detection|unsupervised anomaly detection in medical images|anomaly localization in medical images|radiological anomaly detection
+视觉识别	目标检测	红外小目标检测	infrared small target detection|infrared small-target detection|moving infrared small target detection|infrared dim small target segmentation|infrared tiny object detection
+图像处理	视觉质量	生成图像瑕疵识别	visual artifacts in generated images|image generation artifacts|artifact detection in synthesized images|artifact localization in generated images|quality assessment of AI-generated images|perceptual quality of generated images
+气象	大气预报	云况预报	weather forecasting of cloud cover|meteorological cloud forecasting|cloud nowcasting from satellite images|forecasting cloud microphysical properties|prediction of cloud cover and cloud motion|aviation cloud forecasts

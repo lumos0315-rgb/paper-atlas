@@ -1,0 +1,12 @@
+doi	venue	decision	kind	publisher_source_url	evidence	sample_id	detected_in
+10.1002/rob.21846	Journal of Field Robotics	exclude		https://onlinelibrary.wiley.com/doi/10.1002/rob.21846	出版商登记题名为 Referees for JFR Vol 35 (2018)，逐卷刊出审稿人名单。	19	first_sample
+10.1126/science.aat3152	Science	exclude		https://www.sciencemag.org/news/2018/02/watch-cockroach-inspired-robot-try-walk-through-walls	Science 的新闻视频介绍他人的机器人实验，出版商提交给 Crossref 的正式地址位于 news 栏目。	25	first_sample
+10.1038/s41587-023-01898-2	Nature Biotechnology	exclude		https://www.nature.com/articles/s41587-023-01898-2	出版社将正文归为 Correspondence，欧洲生物医学文献库也标为 Letter。	36	first_sample
+10.1038/s41467-025-62510-6	Nature Communications	include	research	https://www.nature.com/articles/s41467-025-62510-6	正式 Article，开发自动探索势能面和构建训练数据的框架，直接服务机器学习势能模型。	43	first_sample
+10.1038/s41591-026-04577-2	Nature Medicine	include	research	https://www.nature.com/articles/s41591-026-04577-2	正式 Article，构建并临床验证 AI 聊天机器人行为的审计框架，包含实际对话评测。	46	first_sample
+10.1038/nbt0118-5a	Nature Biotechnology	exclude		https://www.nature.com/articles/nbt0118-5a	出版社直接标为 News；标题中出现 AI 不改变该记录文体。	47	recheck
+10.1038/s41928-022-00803-0	Nature Electronics	include	research	https://www.nature.com/articles/s41928-022-00803-0	正式 Article，设计可感应并处理输入的人工神经元，以机器人手控制验证系统。	49	first_sample
+10.1126/scirobotics.abn0877	Science Robotics	exclude		https://www.science.org/doi/10.1126/scirobotics.abn0877	出版摘要明确说明文章评论 Machinehood 和 The New Breed 两本书，属于书评。	54	first_sample
+10.1162/coli_r_00311	Computational Linguistics	exclude		https://aclanthology.org/J18-1007/	ACL Anthology 书目明确区分被评著作三位作者和书评者 Carlo Strapparava，出版页为第191至192页。	56	first_sample
+10.1109/tpami.2022.3151995	TPAMI	exclude		https://ieeexplore.ieee.org/document/9729049/	出版商登记题名为 Call for special issue proposals，系征集专刊提案的通知。	57	first_sample
+10.1038/d41586-024-00813-2	Nature	exclude		https://www.nature.com/articles/d41586-024-00813-2	出版社标为 Book Review，Books in Brief 栏目介绍五本书。	58	first_sample

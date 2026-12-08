@@ -1,0 +1,512 @@
+工业检测	缺陷筛查	工业外观异常检测	industrial visual anomaly detection|industrial anomaly detection|visual inspection of manufactured products|MVTec AD|VisA industrial anomaly
+工业检测	缺陷筛查	少样本缺陷检测	few-shot industrial anomaly detection|few-shot defect detection|few-shot visual anomaly detection|few-shot anomaly detection on MVTec
+工业检测	缺陷筛查	零样本缺陷检测	zero-shot industrial anomaly detection|zero-shot visual anomaly detection|training-free industrial anomaly detection|zero-shot anomaly detection on MVTec
+工业检测	缺陷筛查	多类别产品质检	unified multi-class industrial anomaly detection|multi-class visual anomaly detection|multi-category industrial defect inspection
+工业检测	缺陷定位	表面缺陷分割	pixel-level surface defect detection|surface defect segmentation|steel surface defect segmentation|pixel-wise industrial defect localization
+工业检测	缺陷定位	零样本缺陷定位	zero-shot defect localization|zero-shot visual anomaly localization|zero-shot industrial anomaly segmentation|pixel-level zero-shot anomaly localization
+工业检测	缺陷定位	三维缺陷定位	3d industrial anomaly detection|point cloud industrial defect localization|3D anomaly localization on manufactured objects|MVTec 3D-AD
+工业检测	缺陷定位	弱监督缺陷定位	weakly supervised defect localization|weakly annotated industrial surface defects|image-level labels for industrial anomaly segmentation
+工业检测	缺陷数据	缺陷样本生成	industrial defect image generation|anomaly image synthesis for visual inspection|defect generation with inpainting diffusion|few-shot anomaly image generation|synthetic industrial defects
+工业检测	缺陷数据	质检数据集	industrial anomaly detection dataset|benchmark for industrial visual inspection|multi-view industrial anomaly dataset|real-IAD
+工业检测	设备监测	设备故障诊断	industrial fault diagnosis|bearing fault diagnosis|machine condition monitoring|fault detection in industrial equipment
+工业检测	设备监测	设备寿命预测	remaining useful life prediction|predictive maintenance for machinery|equipment degradation prognosis
+气象	降水预报	短时降水预报	precipitation nowcasting|radar echo extrapolation|rainfall nowcasting|short-term quantitative precipitation forecasting
+气象	降水预报	降水预报订正	precipitation bias correction|precipitation downscaling|grid-to-station precipitation correction|rainfall forecast postprocessing
+气象	热带气旋预报	台风强度预测	typhoon intensity forecasting|tropical cyclone intensity estimation|hurricane intensity prediction|satellite imagery for typhoon intensity
+气象	热带气旋预报	台风路径预测	typhoon trajectory forecasting|tropical cyclone track forecasting|hurricane track prediction
+气象	大气预报	全球天气预报	global weather forecasting|data-driven atmospheric forecasting|medium-range weather prediction|numerical weather prediction|weather foundation model
+气象	大气预报	区域天气预报	regional weather forecasting|local atmospheric forecasting|limited-area weather prediction|high-resolution regional weather model
+气象	大气预报	概率天气预报	probabilistic weather forecasting|ensemble weather forecasting|uncertainty in numerical weather forecasts
+气象	大气预报	极端天气预警	extreme weather event prediction|severe weather forecasting|heatwave forecasting|extreme rainfall event detection
+气象	大气观测	气象数据同化	atmospheric data assimilation|weather data assimilation|assimilating weather observations|ensemble variational assimilation
+气象	大气观测	气象观测重建	reconstructing meteorological observations|weather station data imputation|satellite atmospheric retrieval|radar reflectivity reconstruction
+气象	气候预测	气候变化预测	climate change projection|earth system climate emulation|climate model emulation|seasonal climate prediction
+气象	气候预测	气候降尺度	statistical climate downscaling|regional climate downscaling|super-resolution climate projections|climate bias correction
+具身智能	机器人操作	物体抓取	robotic grasp detection|robot grasping|six-dof grasps|grasp synthesis|grasp pose estimation
+具身智能	机器人操作	灵巧手操作	dexterous manipulation|in-hand object manipulation|dexterous robotic hands|in-hand reorientation
+具身智能	机器人操作	双臂协作	bimanual manipulation|dual-arm robotic manipulation|coordinated bimanual tasks
+具身智能	机器人操作	接触操作	contact-rich manipulation|force-guided robot manipulation|compliant robotic insertion|force-controlled assembly
+具身智能	机器人操作	柔性物体操作	deformable object manipulation|robotic cloth manipulation|rope manipulation|robotic garment folding
+具身智能	机器人操作	工具使用	robot tool use|tool manipulation with robots|learning to use tools for robotic manipulation
+具身智能	机器人操作	物体可操作性	affordance grounding for robotic manipulation|object affordance prediction|actionable affordance|articulated object manipulation
+具身智能	机器人策略	视觉语言动作模型	vision-language-action model|vision language action policy|robotic VLA|language-conditioned robot policy|VLA models for manipulation
+具身智能	机器人策略	扩散动作策略	diffusion policy for robot manipulation|action diffusion for visuomotor control|diffusion-based robot policy|flow matching robot policy
+具身智能	机器人策略	示教模仿	robot learning from demonstration|robot imitation learning|visual imitation for manipulation|robotic behavior cloning
+具身智能	机器人策略	跨机器人迁移	cross-embodiment transfer|robot-to-robot policy transfer|cross-embodiment robot learning|learning robot actions from human videos
+具身智能	机器人策略	仿真到真机迁移	sim-to-real robot transfer|sim2real robot learning|transferring robot policies from simulation to reality
+具身智能	机器人策略	机器人世界模型	world models for robot learning|action-conditioned robotic world model|robot video prediction for planning
+具身智能	空间导航	指令导航	vision-and-language navigation|language-guided robot navigation|vision language navigation|embodied instruction following
+具身智能	空间导航	目标导航	object goal navigation|image-goal navigation|target-driven visual navigation|embodied object navigation
+具身智能	空间导航	探索与建图	autonomous robotic exploration|active robotic mapping|embodied exploration|frontier-based exploration
+具身智能	运动控制	机器人运动规划	robot motion planning|collision-free robot trajectory planning|sampling-based kinodynamic planning|robot trajectory optimization
+具身智能	运动控制	足式运动	legged locomotion|quadruped locomotion|learning locomotion controllers|bipedal walking control
+具身智能	运动控制	人形全身控制	humanoid whole-body control|whole-body humanoid locomotion|humanoid motion tracking
+具身智能	运动控制	无人机飞行控制	quadrotor control|autonomous drone racing|aerial robot trajectory planning|quadrotor flight control
+具身智能	机器人感知	机器人触觉	robotic tactile sensing|vision-based tactile sensors|slip detection for robotic grasping|tactile perception
+具身智能	机器人感知	机器人定位建图	robotic simultaneous localization and mapping|visual-inertial odometry|SLAM|loop closure detection|lidar odometry
+具身智能	机器人感知	机器人状态估计	robot state estimation|robot proprioception|kinematic calibration of robots|online robot system identification
+具身智能	多机器人系统	多机器人协调	multi-robot coordination|cooperative multi-robot control|swarm robot coordination|multi-robot task allocation
+具身智能	多机器人系统	人机协作	human-robot interaction|human robot collaboration|shared autonomy for assistive robots|physical human-robot interaction
+自动驾驶	道路感知	车辆三维检测	autonomous driving 3d object detection|lidar-based 3d detection|multi-view 3d object detection for driving|bird's eye view object detection
+自动驾驶	道路感知	道路场景分割	road scene segmentation|drivable area segmentation|urban street scene parsing|autonomous driving semantic segmentation
+自动驾驶	道路感知	车道线识别	lane detection|lane line detection|3d lane detection|lane topology recognition
+自动驾驶	道路感知	行车占用预测	occupancy forecasting for autonomous driving|3d occupancy prediction|semantic occupancy for autonomous driving|occupancy flow prediction
+自动驾驶	道路感知	车路协同感知	vehicle-to-everything cooperative perception|cooperative perception in autonomous driving|v2x perception|vehicle infrastructure cooperative perception
+自动驾驶	驾驶行为	交通参与者轨迹	vehicle trajectory prediction|pedestrian trajectory prediction|motion forecasting for autonomous driving|multimodal trajectory prediction in traffic scenes
+自动驾驶	驾驶行为	端到端驾驶	end-to-end autonomous driving|vision-language-action driving policy|end-to-end driving planner|driving foundation model for control
+自动驾驶	驾驶行为	行车路径规划	motion planning for autonomous vehicles|autonomous driving behavior planning|closed-loop planning for driving|collision avoidance for self-driving cars
+自动驾驶	驾驶行为	驾驶风险预判	traffic accident anticipation|driving risk prediction|traffic crash anticipation|hazard anticipation for drivers
+自动驾驶	驾驶地图	高精地图构建	online hd map construction|vectorized high-definition map|lane graph mapping|hd map prediction
+自动驾驶	驾驶地图	驾驶仿真	autonomous driving simulation|driving scene generation|driving world models|closed-loop driving simulator
+医学影像	影像识别	病灶检测	lesion detection|pulmonary nodule detection|tumor detection in medical images|polyp detection|computer-aided lesion detection
+医学影像	影像识别	影像辅助诊断	medical image diagnosis|radiographic disease classification|chest x-ray diagnosis|retinal disease grading|clinical imaging classification
+医学影像	影像识别	组织病理分析	computational pathology|whole slide image analysis|histopathology image classification|whole-slide cancer subtyping
+医学影像	结构分割	器官分割	medical organ segmentation|multi-organ segmentation|anatomical segmentation|medical image segmentation|cardiac MRI segmentation
+医学影像	结构分割	病灶分割	lesion segmentation|tumor segmentation|brain tumor segmentation|polyp segmentation|skin lesion segmentation
+医学影像	结构分割	细胞分割	cell segmentation|nuclei segmentation|microscopy instance segmentation|cell lineage tracking
+医学影像	结构分割	血管分割	vessel segmentation|retinal vessel segmentation|coronary artery extraction
+医学影像	成像重建	磁共振重建	magnetic resonance image reconstruction|accelerated MRI reconstruction|k-space reconstruction|undersampled MRI
+医学影像	成像重建	断层成像重建	computed tomography reconstruction|sparse-view CT|low-dose CT reconstruction|PET image reconstruction
+医学影像	成像重建	医学图像配准	medical image registration|deformable medical image registration|longitudinal MRI alignment
+医学影像	成像重建	超声成像	ultrasound image reconstruction|echocardiography video analysis|ultrasound beamforming
+医学影像	临床影像解读	影像报告生成	radiology report generation|medical image captioning|chest x-ray report generation
+医学影像	临床影像解读	医学视觉问答	medical visual question answering|medical vision-language model|radiology vision-language reasoning
+医学影像	临床影像解读	手术视频分析	surgical phase recognition|surgical video understanding|surgical instrument tracking|surgical workflow analysis
+健康计算	临床预测	电子病历预测	electronic health record prediction|clinical event prediction|EHR representation learning|medical code prediction|patient visit prediction
+健康计算	临床预测	病人生存分析	survival analysis|clinical time-to-event prediction|cancer survival prognosis
+健康计算	临床预测	临床治疗决策	individualized treatment policy|clinical treatment recommendation|dynamic treatment regimes|clinical decision support
+健康计算	生理信号	脑电信号解码	eeg decoding|electroencephalography classification|brain-computer interface|brain signal decoding
+健康计算	生理信号	心电信号分析	electrocardiogram classification|ECG arrhythmia detection|electrocardiography signal analysis
+健康计算	生理信号	可穿戴健康监测	wearable health monitoring|human activity recognition with wearable sensors|wearable physiological monitoring
+健康计算	群体健康	传染病趋势预测	epidemic forecasting|infectious disease surveillance|epidemiological forecasting|pandemic case prediction
+健康计算	群体健康	心理健康评估	mental health assessment|depression detection from speech|computational mental health|suicide risk prediction
+遥感	地物识别	遥感场景分类	remote sensing scene classification|satellite image classification|land use classification
+遥感	地物识别	遥感目标检测	remote sensing object detection|aerial object detection|oriented object detection in aerial images|satellite object detection
+遥感	地物识别	地表覆盖分割	land cover segmentation|remote sensing semantic segmentation|building footprint extraction|land cover mapping
+遥感	地物识别	高光谱识别	hyperspectral image classification|hyperspectral unmixing|spectral unmixing|hyperspectral target detection
+遥感	地表变化	遥感变化检测	remote sensing change detection|bi-temporal satellite imagery|land cover change detection
+遥感	地表变化	灾害地表制图	flood mapping from satellite imagery|wildfire burned area mapping|building damage assessment from remote sensing
+遥感	遥感成像	雷达遥感成像	synthetic aperture radar imaging|SAR image despeckling|SAR to optical translation|polarimetric SAR
+遥感	遥感成像	多源遥感融合	pansharpening|remote sensing image fusion|spatiotemporal satellite image fusion|hyperspectral and multispectral fusion
+遥感	遥感成像	遥感图文理解	remote sensing vision-language model|remote sensing visual question answering|earth observation image captioning
+遥感	遥感成像	跨视角地理定位	cross-view geo-localization|image geo-localization|ground-to-aerial geolocalization
+城市计算	交通运行	路网流量预测	traffic flow forecasting|traffic speed prediction|road traffic prediction|spatiotemporal traffic forecasting
+城市计算	交通运行	交通信号控制	traffic signal control|traffic light optimization|multi-intersection traffic light control
+城市计算	交通运行	出行需求预测	ride-hailing demand forecasting|origin-destination flow prediction|mobility demand estimation|taxi demand prediction
+城市计算	交通运行	出行轨迹挖掘	urban mobility trajectories|trajectory similarity search|map matching GPS trajectories|human mobility prediction
+城市计算	城市环境	空气质量预测	air quality forecasting|air pollution prediction|PM2.5 forecasting|urban air quality inference
+城市计算	城市环境	能源负荷预测	electricity load forecasting|energy demand forecasting|solar power forecasting|wind power forecasting
+城市计算	城市环境	电网运行优化	power grid optimal power flow|electric grid state estimation|power network operation scheduling
+城市计算	城市环境	城市设施选址	facility location optimization|urban site selection|public infrastructure placement
+生命科学	蛋白质建模	蛋白质结构预测	protein structure prediction|protein folding|protein backbone structure estimation|protein complex structure modeling
+生命科学	蛋白质建模	蛋白质功能预测	protein function prediction|protein fitness prediction|protein property prediction|enzyme function prediction
+生命科学	蛋白质建模	蛋白质序列设计	protein sequence design|inverse protein folding|protein language model|protein sequence generation
+生命科学	蛋白质建模	蛋白质相互作用	protein-protein interaction prediction|protein interface prediction|protein complex interaction networks
+生命科学	分子计算	分子性质预测	molecular property prediction|molecular representation learning|quantum chemical property prediction|molecular graph regression
+生命科学	分子计算	分子结构生成	molecular generation|molecular conformation generation|3d molecular design|graph generation for molecules
+生命科学	分子计算	药物靶点预测	drug-target interaction prediction|protein-ligand binding affinity|molecular docking|drug-target binding affinity
+生命科学	分子计算	化学反应预测	chemical reaction prediction|retrosynthesis planning|reaction yield prediction|reaction template prediction
+生命科学	基因组分析	基因表达建模	single-cell gene expression|single-cell RNA sequencing|spatial transcriptomics prediction|gene expression imputation
+生命科学	基因组分析	基因组序列分析	DNA sequence representation|genomic sequence modeling|variant effect prediction|regulatory genomic sequence
+生命科学	基因组分析	生物系统建模	gene regulatory network inference|cellular dynamics modeling|perturbation response prediction|cell state transition prediction
+科学计算	物理仿真	偏微分方程求解	neural PDE solver|learning partial differential equations|physics-informed neural network|neural operator learning|Fourier neural operator
+科学计算	物理仿真	流体动力学模拟	computational fluid dynamics|fluid simulation|turbulence modeling|Navier-Stokes simulation
+科学计算	物理仿真	粒子动力学模拟	molecular dynamics simulation|N-body simulation|particle-based physical simulation|interatomic potential
+科学计算	物理仿真	物理逆问题	inverse problems in physical systems|scientific inverse problem|inverse design of physical systems|simulation-based inverse design
+科学计算	地球系统	海洋状态预报	ocean circulation forecasting|ocean current prediction|sea surface temperature forecasting|ocean state prediction
+科学计算	地球系统	水文过程预测	streamflow forecasting|river discharge prediction|hydrological modeling|flood forecasting
+科学计算	地球系统	地震信号分析	earthquake detection|seismic phase picking|seismic inversion|earthquake forecasting
+科学计算	科学发现	材料性质预测	materials property prediction|crystal property prediction|materials informatics|crystal structure generation
+科学计算	科学发现	天文观测分析	astronomical source classification|astronomical transient detection|galaxy morphology classification|cosmological parameter inference
+科学计算	科学发现	量子系统学习	quantum machine learning|quantum circuit optimization|quantum state tomography|variational quantum circuits
+科学计算	科学发现	符号方程发现	symbolic regression|discovery of governing equations|scientific equation discovery
+视觉识别	目标检测	通用目标检测	object detection in images|object detector|region proposal network|anchor-free detection|real-time object detection
+视觉识别	目标检测	开放词汇检测	open-vocabulary object detection|open-set object detection|novel object discovery|zero-shot object detection
+视觉识别	目标检测	小样本目标检测	few-shot object detection|low-shot object detection|few-example object localization
+视觉识别	目标检测	伪装目标检测	camouflaged object detection|camouflage object detection|concealed object localization
+视觉识别	目标检测	显著目标检测	salient object detection|visual saliency prediction|salient object segmentation
+视觉识别	目标检测	多目标跟踪	multi-object tracking|multiple object tracking|tracking by detection|joint detection and tracking
+视觉识别	目标检测	单目标跟踪	single-object tracking|visual object tracking|Siamese visual tracker|tracking an arbitrary object
+视觉识别	图像分割	语义分割	semantic image segmentation|semantic segmentation|scene parsing|dense pixel labeling
+视觉识别	图像分割	实例分割	instance segmentation|panoptic segmentation|mask prediction for object instances
+视觉识别	图像分割	开放词汇分割	open-vocabulary segmentation|open vocabulary semantic segmentation|open-world segmentation|zero-shot semantic segmentation
+视觉识别	图像分割	交互分割	interactive image segmentation|promptable segmentation|click-based segmentation|segment anything
+视觉识别	图像分割	弱监督分割	weakly supervised semantic segmentation|scribble-supervised segmentation|image-level segmentation supervision
+视觉识别	图像分割	指代表达分割	referring image segmentation|referring expression segmentation|language-guided object mask
+视觉识别	图像分割	透明物体分割	transparent object segmentation|glass surface detection|mirror segmentation
+视觉识别	图像分类	细粒度识别	fine-grained visual recognition|fine-grained image classification|fine-grained categorization|fine-grained recognition
+视觉识别	图像分类	长尾视觉分类	long-tailed visual recognition|long-tailed image classification|class-imbalanced recognition
+视觉识别	图像分类	小样本图像分类	few-shot image classification|low-shot image classification|few-shot visual recognition
+视觉识别	图像分类	图像类别发现	generalized category discovery|novel category discovery|open-set image recognition
+视觉识别	图像分类	视觉属性识别	visual attribute recognition|object attribute prediction|compositional zero-shot recognition
+视觉识别	图像分类	图像分类模型	image classification|image recognition backbones|image classifier|large-scale visual recognition
+视觉识别	局部特征	图像特征匹配	image feature matching|keypoint detection and description|local feature matching|image correspondence
+视觉识别	局部特征	轮廓与边缘	image edge detection|boundary detection in natural images|contour detection
+视觉识别	局部特征	视觉计数	object counting|crowd counting|class-agnostic counting|density map counting
+视频理解	行为识别	视频动作识别	action recognition|human activity recognition in video|action classification|video action recognition
+视频理解	行为识别	时序动作定位	temporal action localization|temporal action detection|action boundary detection
+视频理解	行为识别	动作分段	temporal action segmentation|action segmentation in untrimmed videos|procedure segmentation
+视频理解	行为识别	动作预判	action anticipation|egocentric action anticipation|future action prediction
+视频理解	行为识别	人群行为分析	group activity recognition|crowd behavior understanding|collective activity recognition
+视频理解	视频目标分析	视频目标分割	video object segmentation|video instance segmentation|semi-supervised video object masks
+视频理解	视频目标分析	视频目标检测	video object detection|spatiotemporal object detection|object detection in videos
+视频理解	视频目标分析	运动估计	optical flow estimation|dense motion estimation|scene flow estimation
+视频理解	视频目标分析	任意点跟踪	point tracking in video|tracking any point|long-term point trajectories|dense point tracking
+视频理解	视频目标分析	视频异常识别	video anomaly detection|surveillance anomaly detection|unusual event detection in videos
+视频理解	视频语义	长视频理解	long video understanding|long-form video reasoning|long video question answering|long temporal video comprehension
+视频理解	视频语义	视频时刻定位	video temporal grounding|video moment retrieval|natural language video localization|moment localization
+视频理解	视频语义	视频摘要	video summarization|video highlight detection|keyframe selection
+视频理解	视频语义	第一视角理解	egocentric video understanding|first-person video understanding|egocentric action understanding
+三维视觉	场景重建	多视图重建	multi-view 3d reconstruction|multi-view stereo|structure from motion|feed-forward 3d reconstruction
+三维视觉	场景重建	单图三维重建	single-view 3d reconstruction|single image 3d reconstruction|monocular object reconstruction
+三维视觉	场景重建	动态场景重建	dynamic scene reconstruction|4d reconstruction|non-rigid scene reconstruction|dynamic gaussian splatting
+三维视觉	场景重建	高斯场景重建	3d gaussian splatting|gaussian splat reconstruction|3dgs|gaussian primitives for scene reconstruction
+三维视觉	场景重建	神经辐射场	neural radiance field|novel view synthesis|neural scene representation|NeRF
+三维视觉	场景重建	稀疏视角重建	sparse-view reconstruction|few-view novel view synthesis|sparse-view gaussian splatting
+三维视觉	相机几何	相机姿态估计	camera pose estimation|camera relocalization|absolute camera pose|relative pose estimation
+三维视觉	相机几何	相机标定	camera calibration|intrinsic camera parameters|rolling shutter calibration|camera distortion estimation
+三维视觉	相机几何	单目深度估计	monocular depth estimation|single-image depth prediction|metric depth prediction
+三维视觉	相机几何	双目立体匹配	stereo matching|stereo disparity estimation|binocular depth estimation|stereo depth estimation
+三维视觉	相机几何	深度补全	depth completion|depth map super-resolution|sparse depth densification
+三维视觉	点云理解	点云配准	point cloud registration|rigid point set registration|aligning 3d point clouds
+三维视觉	点云理解	点云分割	point cloud semantic segmentation|3d instance segmentation|point cloud part segmentation
+三维视觉	点云理解	点云补全	point cloud completion|point cloud upsampling|incomplete point set reconstruction
+三维视觉	点云理解	点云物体识别	point cloud classification|3d object recognition from point clouds|3d shape classification|point cloud pretraining
+三维视觉	点云理解	室内三维检测	indoor 3d object detection|object detection in RGB-D scans|3d detection in indoor scenes
+三维视觉	形状建模	三维网格重建	mesh reconstruction|surface reconstruction|signed distance field reconstruction|neural implicit surfaces
+三维视觉	形状建模	形状匹配	3d shape matching|shape correspondence|functional maps for shapes|non-rigid shape correspondence
+三维视觉	形状建模	三维形状生成	3d shape generation|text-to-3d generation|3d object synthesis|3d asset generation
+三维视觉	形状建模	参数化设计	CAD model generation|parametric CAD|boundary representation generation|constructive solid geometry
+三维视觉	形状建模	三维场景布局	indoor scene synthesis|3d scene layout|floor plan generation|procedural scene generation
+三维视觉	空间理解	三维语言定位	3d visual grounding|3d referring expressions|language-guided 3d object localization
+三维视觉	空间理解	三维场景关系	3d scene graph|3d spatial scene understanding|semantic scene completion
+图像处理	图像复原	图像去噪	image denoising|blind image denoising|real-world noise removal
+图像处理	图像复原	图像去模糊	image deblurring|motion deblurring|blind deconvolution
+图像处理	图像复原	图像超分辨率	image super-resolution|single image super resolution|real-world super-resolution
+图像处理	图像复原	低照度增强	low-light image enhancement|dark image enhancement|illumination enhancement
+图像处理	图像复原	图像去雾去雨	image dehazing|single image deraining|image desnowing|adverse weather image restoration
+图像处理	图像复原	图像去反射	image reflection removal|reflection separation|removing glass reflections
+图像处理	图像复原	图像修复	image inpainting|image hole filling|image completion from missing regions
+图像处理	图像复原	图像色彩恢复	image colorization|color constancy|white balance correction
+图像处理	图像复原	多退化图像复原	all-in-one image restoration|blind image restoration|multiple degradation restoration
+图像处理	计算成像	高动态范围成像	high dynamic range imaging|HDR image reconstruction|exposure fusion
+图像处理	计算成像	事件相机成像	event-based imaging|event camera reconstruction|event-based vision|event stream denoising
+图像处理	计算成像	压缩感知成像	compressive imaging|snapshot compressive imaging|coded aperture imaging|computational imaging
+图像处理	计算成像	光场成像	light field reconstruction|light field super resolution|lensless imaging|light-field imaging
+图像处理	计算成像	光照与材质估计	inverse rendering|reflectance estimation|illumination estimation|intrinsic image decomposition|material appearance estimation
+图像处理	图像编码	图像压缩	learned image compression|neural image codec|image coding|image compression
+图像处理	图像编码	视频压缩	learned video compression|video codec|neural video coding
+图像处理	图像编码	图像质量评价	image quality assessment|perceptual image quality|no-reference image quality assessment|video quality assessment
+图像处理	视频复原	视频插帧	video frame interpolation|frame interpolation|video frame rate upconversion
+图像处理	视频复原	视频超分辨率	video super-resolution|video resolution enhancement|temporal video restoration
+视觉生成	图像合成	文生图	text-to-image generation|text-conditioned image synthesis|text to image diffusion
+视觉生成	图像合成	个性化图像生成	personalized image generation|subject-driven generation|personalized text-to-image|subject identity preservation
+视觉生成	图像合成	可控图像生成	controllable image generation|layout-conditioned image generation|spatially controlled synthesis|conditional image synthesis
+视觉生成	图像合成	图像风格迁移	neural style transfer|image stylization|arbitrary style transfer
+视觉生成	图像合成	图像域转换	image-to-image translation|unpaired image translation|cross-domain image translation
+视觉生成	图像合成	字体与图形生成	font generation|vector graphics generation|svg generation|glyph synthesis|typography generation
+视觉生成	图像合成	纹理合成	texture synthesis|material generation|tileable texture generation|PBR material synthesis
+视觉生成	图像编辑	指令图像编辑	instruction-based image editing|text-guided image editing|diffusion-based image editing|natural language image editing
+视觉生成	图像编辑	局部图像编辑	local image editing|region-based image editing|object replacement in images|object removal from images
+视觉生成	图像编辑	图像重光照	image relighting|portrait relighting|lighting manipulation|relightable scene
+视觉生成	图像编辑	天气效果编辑	controllable weather editing|weather appearance editing|weather translation in images|changing weather conditions in an image
+视觉生成	视频合成	文本生成视频	text-to-video generation|text-conditioned video synthesis|video diffusion model|video generation
+视觉生成	视频合成	图像生成视频	image-to-video generation|animating a still image|image-conditioned video generation
+视觉生成	视频合成	视频运动控制	motion-controlled video generation|camera-controlled video generation|trajectory-guided video synthesis
+视觉生成	视频合成	视频编辑	text-guided video editing|video-to-video translation|video stylization|video object removal
+视觉生成	视频合成	未来视频预测	video prediction|future frame prediction|predictive video modeling|stochastic video prediction
+人体视觉	人体姿态	二维姿态估计	2d human pose estimation|human keypoint detection|multi-person pose estimation
+人体视觉	人体姿态	三维人体姿态	3d human pose estimation|human mesh recovery|3d human body reconstruction|human motion capture
+人体视觉	人体姿态	手部姿态	hand pose estimation|3d hand reconstruction|hand mesh recovery
+人体视觉	人体姿态	人物交互识别	human-object interaction detection|human object interaction recognition|hand-object interaction|social interaction recognition
+人体视觉	人体姿态	人体动作预测	human motion prediction|human movement forecasting|human pose forecasting
+人体视觉	数字人	人体动作生成	human motion generation|text-to-motion generation|human motion synthesis|character motion synthesis
+人体视觉	数字人	三维虚拟人	animatable human avatars|3d human avatar reconstruction|head avatar|neural human rendering
+人体视觉	数字人	说话头像生成	talking head generation|audio-driven facial animation|lip synchronization|talking face synthesis
+人体视觉	数字人	虚拟试衣	virtual try-on|garment transfer|fashion try-on|clothing warping
+人体视觉	人物识别	行人重识别	person re-identification|pedestrian re-identification|cross-camera person retrieval|person ReID
+人体视觉	人物识别	人脸识别	face recognition|face verification|face identification|face embedding
+人体视觉	人物识别	面部表情识别	facial expression recognition|facial action unit detection|facial affect recognition
+人体视觉	人物识别	视线估计	gaze estimation|eye gaze prediction|gaze target estimation
+人体视觉	人物识别	步态识别	gait recognition|person identification by gait|cross-view gait recognition
+多模态理解	视觉语言对齐	图文表征对齐	vision-language pretraining|image-text contrastive learning|vision-language alignment|visual semantic embeddings|CLIP pretraining
+多模态理解	视觉语言对齐	跨模态融合	multimodal fusion|multimodal representation learning|missing modality learning|cross-modal representation
+多模态理解	视觉语言对齐	图文检索	image-text retrieval|text-to-image retrieval|image to text retrieval|cross-modal retrieval
+多模态理解	视觉语言对齐	视觉语言定位	visual grounding|referring expression comprehension|phrase grounding|grounding language in images
+多模态理解	视觉语言推理	视觉问答	visual question answering|visual question generation|visual reasoning question answering|multimodal question answering
+多模态理解	视觉语言推理	空间关系推理	visual spatial reasoning|visual relational reasoning|spatial reasoning in vision-language models|visual relationship detection
+多模态理解	视觉语言推理	图表文档理解	chart question answering|document visual question answering|visual document understanding|chart understanding
+多模态理解	视觉语言推理	多图推理	multi-image reasoning|interleaved image-text reasoning|multi-image question answering
+多模态理解	视觉语言推理	多模态大模型推理	multimodal large language model reasoning|large vision-language model reasoning|vision-language chain of thought
+多模态理解	视觉语言推理	多模态幻觉评测	hallucination in vision-language models|multimodal hallucination detection|object hallucination in image captioning
+多模态理解	视觉语言推理	视觉语言模型适配	vision-language prompt tuning|adapting vision-language models|CLIP prompt learning|visual prompt tuning for CLIP
+多模态理解	内容描述	图像描述	image captioning|dense image captioning|image description generation
+多模态理解	内容描述	视频描述	video captioning|dense video captioning|video-to-text generation
+多模态理解	内容描述	场景文字识别	scene text recognition|text spotting|optical character recognition|scene text detection
+多模态理解	内容描述	视听事件定位	audio-visual event localization|audio-visual segmentation|audio-visual correspondence learning|sound source localization in video
+自然语言处理	文本分析	文本分类	text classification|document classification|topic classification|intent detection|sentence classification
+自然语言处理	文本分析	情感分析	sentiment analysis|aspect-based sentiment classification|opinion mining|emotion recognition in conversation
+自然语言处理	文本分析	主题发现	topic modeling|neural topic model|latent Dirichlet allocation|topic discovery in documents
+自然语言处理	文本分析	文本语义匹配	semantic textual similarity|sentence embeddings|natural language inference|textual entailment|paraphrase identification
+自然语言处理	信息抽取	实体识别	named entity recognition|entity mention detection|nested named entities
+自然语言处理	信息抽取	关系抽取	relation extraction|entity relation classification|document-level relation extraction
+自然语言处理	信息抽取	事件抽取	event extraction|event trigger detection|semantic role labeling|event argument extraction
+自然语言处理	信息抽取	实体链接	entity linking|entity disambiguation|entity resolution|record linkage
+自然语言处理	语言结构	句法分析	dependency parsing|constituency parsing|syntactic parsing|part-of-speech tagging
+自然语言处理	语言结构	语义解析	semantic parsing|text-to-SQL|natural language to logical forms|executable semantic representations
+自然语言处理	语言结构	指代消解	coreference resolution|anaphora resolution|pronoun resolution
+自然语言处理	语言结构	语言习得与分析	computational linguistics|grammatical error correction|linguistic acceptability|morphological inflection
+自然语言处理	语言生成	机器翻译	machine translation|neural translation|low-resource translation|simultaneous translation
+自然语言处理	语言生成	文本摘要	text summarization|abstractive summarization|extractive summarization|long document summarization
+自然语言处理	语言生成	文本改写	text style transfer|paraphrase generation|text simplification|controllable rewriting
+自然语言处理	语言生成	故事生成	story generation|long-form narrative generation|creative text generation|story ending generation
+自然语言处理	语言生成	对话系统	dialogue generation|task-oriented dialogue|dialogue state tracking|conversational response generation
+自然语言处理	文本问答	阅读理解	machine reading comprehension|extractive question answering|document question answering|open-domain question answering
+自然语言处理	文本问答	常识推理	commonsense reasoning|commonsense question answering|natural language commonsense inference
+自然语言处理	文本问答	多跳问答	multi-hop question answering|multi-hop text reasoning|compositional question answering
+语言模型	模型训练	语言模型预训练	language model pretraining|training large language models|masked language modeling|autoregressive language modeling
+语言模型	模型训练	指令微调	instruction tuning|supervised fine-tuning of language models|multitask instruction finetuning
+语言模型	模型训练	偏好对齐	human preference alignment|reinforcement learning from human feedback|direct preference optimization|RLHF|DPO
+语言模型	模型训练	奖励模型	reward modeling for language models|process reward model|verifiable reward learning|reward hacking in language models
+语言模型	模型训练	长上下文建模	long-context language modeling|context length extension|long-context attention|length extrapolation
+语言模型	模型训练	多语言模型	multilingual language models|cross-lingual language modeling|multilingual representation alignment
+语言模型	模型训练	低秩微调	low-rank adaptation|parameter-efficient fine-tuning|LoRA adapters|parameter efficient tuning
+语言模型	模型训练	模型知识编辑	model editing in language models|knowledge editing|factual knowledge editing|locating factual knowledge in transformers
+语言模型	语言推理	思维链推理	chain-of-thought reasoning|reasoning language models|language model reasoning traces|test-time reasoning
+语言模型	语言推理	数学问题求解	mathematical reasoning with language models|math word problem solving|automated olympiad problem solving
+语言模型	语言推理	推理解码	test-time scaling for language models|reasoning token budget|self-consistency decoding|language model decoding strategies
+语言模型	语言推理	上下文学习	in-context learning|few-shot prompting|in-context demonstrations|prompt-based learning
+语言模型	语言推理	检索增强生成	retrieval-augmented generation|retrieval augmented language modeling|grounding generation in retrieved documents
+语言模型	语言推理	提示设计	prompt optimization|automatic prompt engineering|prompt selection for language models|discrete prompt learning
+语言模型	语言智能体	工具调用	language model tool use|tool-augmented language models|function calling with language models|API selection for agents
+语言模型	语言智能体	网页操作	web navigation agents|GUI agent|computer-use agent|browser-based language agents
+语言模型	语言智能体	智能体任务规划	agentic planning|long-horizon planning with language models|LLM agent planning|language agent memory
+语言模型	语言智能体	多智能体协作	multi-agent language models|LLM agent collaboration|multi-agent debate|communicative language agents
+语言模型	模型评估	语言模型评测	language model evaluation|large language model benchmark|LLM-as-a-judge|benchmarking large language models
+语言模型	模型评估	事实核验	automated fact checking|factual consistency|language model factuality|fact verification|language model hallucination
+语言模型	模型评估	文本来源识别	machine-generated text detection|AI-generated text detection|language model watermark detection
+音频处理	语音识别	自动语音识别	automatic speech recognition|speech-to-text|end-to-end ASR
+音频处理	语音识别	说话人识别	speaker verification|speaker identification|speaker embedding
+音频处理	语音识别	说话人分离标注	speaker diarization|who spoke when|overlapped speech diarization
+音频处理	语音识别	语音情感识别	speech emotion recognition|spoken emotion classification|speech prosody modeling
+音频处理	语音生成	文本语音合成	text-to-speech synthesis|neural speech synthesis|zero-shot voice cloning
+音频处理	语音生成	音色转换	voice conversion|speaker voice conversion|singing voice conversion
+音频处理	语音生成	语音增强	speech enhancement|speech denoising|speech dereverberation
+音频处理	语音生成	语音分离	speech separation|speaker separation|cocktail party speech separation
+音频处理	音乐与声音	音乐生成	music generation|symbolic music generation|text-to-music|music accompaniment generation
+音频处理	音乐与声音	音乐信息检索	music transcription|music information retrieval|onset detection|beat tracking
+音频处理	音乐与声音	声音事件识别	sound event detection|audio event classification|environmental sound recognition|audio tagging
+音频处理	音乐与声音	音频生成	text-to-audio generation|sound synthesis|audio generative model
+音频处理	音乐与声音	音频编码	neural audio codec|speech compression|audio representation learning|self-supervised speech representation
+信息检索	文献与网页检索	稠密文本检索	dense passage retrieval|neural document retrieval|semantic text search|dual-encoder text retrieval
+信息检索	文献与网页检索	稀疏检索	sparse retrieval|inverted index retrieval|lexical retrieval|learned term weighting
+信息检索	文献与网页检索	搜索排序	learning to rank|document reranking|neural ranking model|ranking search results
+信息检索	文献与网页检索	查询理解	query reformulation|query expansion|search intent understanding|query suggestion
+信息检索	文献与网页检索	学术文献检索	scientific paper retrieval|citation recommendation|literature discovery|scholarly document search
+信息检索	视觉搜索	相似图像检索	content-based image retrieval|image retrieval|visual similarity search|image hashing
+信息检索	视觉搜索	组合图像检索	composed image retrieval|text-conditioned image retrieval|image retrieval with text feedback
+信息检索	视觉搜索	视频检索	text-to-video retrieval|video retrieval|video-text retrieval|video copy detection
+信息检索	近邻索引	近似最近邻	approximate nearest neighbor search|vector similarity search|maximum inner product search|nearest neighbor index
+信息检索	近邻索引	学习型哈希	supervised hashing|cross-modal hashing|learning binary hash codes|hashing for similarity search
+推荐系统	兴趣建模	协同过滤	collaborative filtering|matrix factorization for recommendation|implicit feedback recommendation
+推荐系统	兴趣建模	序列推荐	sequential recommendation|next-item recommendation|session-based recommendation|user behavior sequence
+推荐系统	兴趣建模	图推荐	graph-based recommendation|graph collaborative filtering|knowledge graph recommendation
+推荐系统	兴趣建模	多模态推荐	multimodal recommendation|visually-aware recommendation|content-aware recommendation
+推荐系统	兴趣建模	跨域推荐	cross-domain recommendation|cross-platform recommendation transfer|multi-domain recommendation
+推荐系统	兴趣建模	冷启动推荐	cold-start recommendation|new-item recommendation|few-shot recommendation
+推荐系统	推荐排序	点击率预估	click-through rate prediction|click prediction|CTR prediction|ad click prediction
+推荐系统	推荐排序	转化率预估	conversion rate prediction|post-click conversion|delayed feedback in advertising
+推荐系统	推荐排序	推荐多样性	diversified recommendation|fairness in recommender systems|serendipity in recommendation
+推荐系统	推荐排序	推荐效果评估	debiasing recommendation|counterfactual recommendation evaluation|exposure bias in recommender systems
+推荐系统	推荐排序	生成式推荐	generative recommendation|large language model recommender|LLM-based recommendation
+推荐系统	应用推荐	兴趣点推荐	point-of-interest recommendation|next POI recommendation|location recommendation
+推荐系统	应用推荐	在线广告投放	online advertising allocation|real-time bidding|ad auction bidding|budget pacing
+数据挖掘	数据聚类	深度聚类	deep clustering|representation learning for clustering|unsupervised clustering|subspace clustering
+数据挖掘	数据聚类	多视图聚类	multi-view clustering|multiview clustering|incomplete multi-view clustering
+数据挖掘	数据聚类	可扩展聚类	scalable clustering|k-means clustering|density-based clustering|hierarchical clustering algorithm
+数据挖掘	异常识别	离群点检测	unsupervised outlier detection|outlier detection|unsupervised anomaly detection|density-based anomaly detection
+数据挖掘	异常识别	欺诈识别	fraud detection|financial fraud detection|credit card fraud detection|fraudulent transaction detection
+数据挖掘	社交网络	社区发现	community detection|overlapping communities|social network communities
+数据挖掘	社交网络	传播建模	information diffusion|influence maximization|social contagion|cascade prediction
+数据挖掘	社交网络	谣言识别	fake news detection|rumor detection|misinformation detection|social media disinformation
+数据挖掘	社交网络	用户行为分析	user profiling|social user behavior|user representation learning|online engagement prediction
+数据挖掘	结构化数据	表格预测	tabular data prediction|tabular foundation model|deep learning for tabular data|tabular classification
+数据挖掘	结构化数据	表格数据生成	synthetic tabular data|tabular data generation|tabular data synthesis
+数据挖掘	结构化数据	数据清洗匹配	data cleaning|data integration|schema matching|data deduplication
+数据挖掘	结构化数据	模式挖掘	frequent pattern mining|itemset mining|sequential pattern mining|association rule mining
+数据挖掘	结构化数据	数据流挖掘	data stream mining|frequent item estimation|streaming sketches|streaming heavy hitters
+数据挖掘	社会与教育	学习效果预测	knowledge tracing|student performance prediction|cognitive diagnosis|educational data mining
+数据挖掘	社会与教育	金融风险预测	financial risk prediction|credit scoring|stock movement prediction|portfolio optimization
+图学习	图表示	节点表示学习	graph representation learning|node embedding|network representation learning|graph neural network
+图学习	图表示	图神经网络结构	graph convolutional network|message passing neural network|graph transformer|graph neural network architecture
+图学习	图表示	图自监督学习	graph contrastive learning|graph self-supervised learning|masked graph modeling
+图学习	图表示	几何等变网络	equivariant graph neural networks|E(3)-equivariant neural networks|geometric deep learning|SE(3)-equivariant
+图学习	图表示	异质图建模	heterogeneous graph representation|heterogeneous information network|heterogeneous graph neural networks
+图学习	图表示	动态图建模	temporal graph networks|dynamic graph representation learning|continuous-time dynamic graph
+图学习	图表示	超图学习	hypergraph neural networks|hypergraph learning|hypergraph representation
+图学习	图预测	节点分类	node classification|graph semi-supervised node classification|graph transductive learning
+图学习	图预测	链接预测	link prediction|graph link forecasting|missing edge prediction
+图学习	图预测	图分类	graph classification|graph-level prediction|graph kernels
+图学习	图预测	图生成	graph generation|graph generative model|generating discrete graphs
+图学习	图预测	图结构学习	graph structure learning|topology inference from graph signals|graph rewiring
+图学习	知识图谱	知识图谱补全	knowledge graph completion|knowledge graph embedding|knowledge base completion
+图学习	知识图谱	知识图谱推理	knowledge graph reasoning|multi-hop knowledge graph reasoning|logical query answering on knowledge graphs
+图学习	知识图谱	实体图谱对齐	knowledge graph entity alignment|cross-lingual entity alignment|knowledge graph matching
+时序分析	序列预测	时间序列预测	time series forecasting|long-term time series prediction|time series foundation model|multivariate forecasting
+时序分析	序列预测	概率序列预测	probabilistic time series forecasting|distributional time series prediction|forecast uncertainty for time series
+时序分析	序列预测	时空序列预测	spatiotemporal forecasting|spatial-temporal prediction|spatiotemporal sequence modeling
+时序分析	序列预测	时间序列分类	time series classification|temporal sequence classification|time series representation learning
+时序分析	序列修复	时序缺失插补	time series imputation|irregularly sampled time series|multivariate time series interpolation
+时序分析	序列修复	时序异常检测	time series anomaly detection|multivariate time series anomaly|time series outlier detection
+时序分析	序列修复	变化点检测	change point detection|changepoint detection|distributional change detection in sequences
+时序分析	序列建模	时序数据生成	time series generation|synthetic time-series data|generative time series modeling
+时序分析	序列建模	事件点过程	temporal point processes|neural Hawkes process|event sequence modeling|point process forecasting
+时序分析	序列建模	动态系统辨识	dynamical system identification|system identification|learning nonlinear dynamical systems|state-space system identification
+软件工程	代码智能	代码生成	code generation|program generation|code completion|natural language to code|large language models for code
+软件工程	代码智能	程序合成	program synthesis|inductive program synthesis|synthesizing programs from examples|syntax-guided synthesis
+软件工程	代码智能	代码理解	code representation learning|source code summarization|code retrieval|program comprehension
+软件工程	代码智能	自动程序修复	automated program repair|bug fixing from patches|program debugging with language models
+软件工程	代码智能	代码缺陷分析	software defect prediction|static program analysis|code vulnerability detection|bug localization
+软件工程	计算系统	数据库查询优化	database query optimization|query cardinality estimation|learned database optimizer|learned indexes
+软件工程	计算系统	集群资源调度	cluster scheduling|cloud resource allocation|job scheduling for machine learning|GPU workload scheduling
+软件工程	计算系统	网络流量管理	network traffic engineering|network traffic prediction|congestion control|network resource allocation
+软件工程	计算系统	芯片设计自动化	chip placement|electronic design automation|logic synthesis|circuit design optimization
+机器学习	表征学习	对比学习	contrastive representation learning|contrastive learning|contrastive self-supervised learning|negative sampling in contrastive learning
+机器学习	表征学习	掩码表征学习	masked autoencoders|masked image modeling|masked representation learning
+机器学习	表征学习	度量学习	deep metric learning|distance metric learning|triplet-loss embeddings|Mahalanobis metric learning
+机器学习	表征学习	解耦表征	disentangled representation learning|factorized latent representation|independent component analysis
+机器学习	表征学习	多视图表征	multi-view representation learning|canonical correlation analysis|multiview feature learning
+机器学习	表征学习	稀疏表征	dictionary learning|sparse coding|sparse representation learning|sparse subspace learning
+机器学习	少标注学习	半监督学习	semi-supervised learning|pseudo-labeling|consistency regularization|low-label learning
+机器学习	少标注学习	主动学习	active learning|query selection for labeling|pool-based active learning|batch active learning
+机器学习	少标注学习	自适应少样本学习	meta-learning|model-agnostic meta-learning|few-shot meta-learning|learning to learn
+机器学习	少标注学习	弱标签学习	weakly supervised learning|learning with partial labels|positive-unlabeled learning|multiple instance learning
+机器学习	少标注学习	噪声标签学习	learning with noisy labels|label noise correction|robust training with label noise
+机器学习	迁移学习	领域自适应	domain adaptation|unsupervised domain adaptation|source-free domain adaptation|cross-domain adaptation
+机器学习	迁移学习	领域泛化	domain generalization|out-of-domain generalization|invariant representation learning|distribution generalization
+机器学习	迁移学习	测试时自适应	test-time adaptation|test time training|test-time domain adaptation
+机器学习	迁移学习	持续学习	continual learning|catastrophic forgetting|lifelong learning|class-incremental learning
+机器学习	迁移学习	多任务学习	multi-task learning|multi-task optimization|task weighting|shared representations across tasks
+机器学习	数据选择	数据集蒸馏	dataset distillation|dataset condensation|synthetic training set distillation
+机器学习	数据选择	训练样本选择	coreset selection|data subset selection|data valuation|example selection for training
+机器学习	数据选择	数据增强	data augmentation|mixup|automated data augmentation|synthetic augmentation for training
+机器学习	数据选择	类别不平衡学习	imbalanced learning|class imbalance|minority class oversampling|long-tailed learning
+机器学习	数据选择	特征筛选	feature selection|unsupervised feature selection|feature subset selection|feature importance ranking
+机器学习	经典预测模型	树模型	decision trees|gradient boosted trees|random forests|boosting algorithms
+机器学习	经典预测模型	核方法	kernel methods|support vector machines|kernel learning|multiple kernel learning
+机器学习	经典预测模型	集成学习	ensemble methods|classifier ensembles|stacked generalization|mixtures of predictors
+机器学习	经典预测模型	多标签学习	multi-label classification|extreme multi-label learning|multi-label prediction|label distribution learning
+机器学习	网络结构	视觉骨干网络	vision transformer|convolutional network architecture|visual backbone design|MLP mixer
+机器学习	网络结构	状态空间网络	state space sequence models|selective state space models|structured state space sequence model|Mamba sequence model
+机器学习	网络结构	网络结构搜索	neural architecture search|automatic neural network design|differentiable architecture search
+机器学习	网络结构	注意力机制	attention mechanism|linear attention|efficient attention approximation|transformer architecture
+机器学习	网络结构	脉冲神经网络	spiking neural networks|spike-based neural computation|neuromorphic learning
+统计学习	概率推断	变分推断	variational inference|variational Bayesian inference|amortized posterior inference|variational Bayes
+统计学习	概率推断	蒙特卡洛采样	Markov chain Monte Carlo|Hamiltonian Monte Carlo|importance sampling|sequential Monte Carlo|MCMC sampling
+统计学习	概率推断	高斯过程	Gaussian process regression|Gaussian processes|sparse Gaussian processes|Gaussian process approximation
+统计学习	概率推断	图模型推断	probabilistic graphical models|belief propagation|Markov random fields|partition function estimation
+统计学习	概率推断	贝叶斯非参数建模	Bayesian nonparametrics|Dirichlet process mixtures|nonparametric Bayesian inference
+统计学习	概率推断	贝叶斯滤波	Kalman filtering|Bayesian filtering|particle filtering|state estimation in nonlinear state space models
+统计学习	统计估计	不确定性量化	uncertainty quantification|predictive uncertainty estimation|epistemic uncertainty|aleatoric uncertainty
+统计学习	统计估计	保形预测	conformal prediction|conformal risk control|prediction sets with coverage guarantees
+统计学习	统计估计	概率校准	probability calibration|calibration of predictive models|confidence calibration|multicalibration
+统计学习	统计估计	统计检验	hypothesis testing|two-sample testing|conditional independence testing|multiple testing
+统计学习	统计估计	密度估计	density estimation|distribution estimation|likelihood-free inference|simulation-based inference
+统计学习	统计估计	鲁棒统计	robust estimation|robust mean estimation|robust statistics|heavy-tailed estimation
+统计学习	统计估计	缺失数据估计	missing data imputation|matrix completion|missing not at random|low rank completion
+统计学习	因果分析	因果结构发现	causal discovery|causal structure learning|causal graph discovery|causal representation learning
+统计学习	因果分析	干预效应估计	causal effect estimation|treatment effect estimation|heterogeneous treatment effect|causal inference with confounders
+统计学习	因果分析	反事实推断	counterfactual inference|counterfactual prediction|structural causal models
+统计学习	学习理论	泛化界	generalization bounds|PAC-Bayes bounds|generalization error analysis|uniform convergence
+统计学习	学习理论	样本复杂度	sample complexity|statistical learning theory|PAC learning|information-theoretic lower bounds|minimax rates
+统计学习	学习理论	神经网络理论	neural tangent kernel|neural network approximation theory|implicit bias of neural networks|mean-field neural network theory
+统计学习	学习理论	高维统计	high-dimensional statistics|high-dimensional inference|sparse high-dimensional estimation|random matrix theory
+优化方法	连续优化	随机梯度优化	stochastic gradient descent|stochastic optimization|adaptive gradient methods|variance-reduced gradient
+优化方法	连续优化	非凸优化	nonconvex optimization|escaping saddle points|non-convex convergence analysis
+优化方法	连续优化	凸优化	convex optimization|proximal methods|primal-dual algorithms|conditional gradient methods
+优化方法	连续优化	二阶优化	second-order optimization|Newton methods|quasi-Newton optimization|Hessian approximation
+优化方法	连续优化	无梯度优化	zeroth-order optimization|derivative-free optimization|evolution strategies|black-box optimization
+优化方法	连续优化	约束优化	constrained optimization|augmented Lagrangian methods|safe constrained optimization
+优化方法	连续优化	双层优化	bilevel optimization|bi-level optimization|hypergradient computation|hyperparameter optimization
+优化方法	连续优化	多目标优化	multi-objective optimization|Pareto optimization|multiobjective evolutionary optimization
+优化方法	连续优化	流形优化	Riemannian optimization|manifold optimization|optimization on matrix manifolds
+优化方法	连续优化	分布鲁棒优化	distributionally robust optimization|Wasserstein distributional robustness|group DRO
+优化方法	离散优化	组合求解	combinatorial optimization|integer linear programming|mixed integer programming|learning to branch
+优化方法	离散优化	图组合优化	graph combinatorial optimization|traveling salesman problem|vehicle routing problem|graph matching optimization
+优化方法	离散优化	子模优化	submodular optimization|submodular maximization|submodular function minimization
+优化方法	离散优化	贝叶斯优化	Bayesian optimization|Gaussian process optimization|black-box Bayesian optimization
+优化方法	数值算法	最优传输	optimal transport|Wasserstein distance|Sinkhorn algorithm|Gromov-Wasserstein
+优化方法	数值算法	矩阵分解	low-rank matrix factorization|tensor decomposition|nonnegative matrix factorization|randomized linear algebra
+优化方法	数值算法	微分方程积分	neural ordinary differential equations|numerical integration of dynamical systems|neural ODE|learning differential equation solvers
+生成模型	概率生成	扩散模型训练	denoising diffusion probabilistic models|score-based generative modeling|diffusion model training|discrete diffusion models
+生成模型	概率生成	扩散模型采样	accelerated diffusion sampling|diffusion sampler|few-step diffusion generation|consistency models
+生成模型	概率生成	流匹配生成	flow matching|rectified flow|stochastic interpolants|continuous normalizing flows
+生成模型	概率生成	归一化流	normalizing flows|invertible generative models|flow-based density models
+生成模型	概率生成	变分自编码器	variational autoencoder|variational autoencoders|vector quantized autoencoder|latent variable generative models
+生成模型	概率生成	生成对抗网络	generative adversarial networks|GAN training|adversarial generative model
+生成模型	概率生成	自回归生成	autoregressive generative modeling|autoregressive visual generation|next-token image generation|discrete autoregressive models
+生成模型	概率生成	能量模型	energy-based models|energy based generative modeling|score matching energy models
+生成模型	生成评价	生成质量评价	evaluation of generative models|generative model evaluation metrics|distributional evaluation of generation|FID estimation
+生成模型	生成评价	生成过程控制	classifier-free guidance|controllable diffusion sampling|diffusion model guidance|conditional sampling with generative priors
+强化学习	策略学习	策略梯度	policy gradient methods|actor-critic algorithms|policy optimization in reinforcement learning|proximal policy optimization
+强化学习	策略学习	价值函数学习	Q-learning|value function approximation|temporal difference learning|distributional reinforcement learning
+强化学习	策略学习	样本高效探索	exploration in reinforcement learning|intrinsic motivation in reinforcement learning|count-based exploration|reward-free exploration
+强化学习	策略学习	长期奖励分配	credit assignment in reinforcement learning|temporal credit assignment|reward redistribution
+强化学习	离线与模型学习	离线强化学习	offline reinforcement learning|batch reinforcement learning|learning policies from logged datasets
+强化学习	离线与模型学习	模型强化学习	model-based reinforcement learning|learned dynamics for planning|world models for reinforcement learning
+强化学习	离线与模型学习	逆强化学习	inverse reinforcement learning|reward inference from demonstrations|learning reward functions from expert trajectories
+强化学习	离线与模型学习	离策略评估	off-policy evaluation|counterfactual policy evaluation|importance sampling for policy evaluation
+强化学习	复杂决策	多智能体强化学习	multi-agent reinforcement learning|cooperative multi-agent policies|multiagent credit assignment
+强化学习	复杂决策	分层强化学习	hierarchical reinforcement learning|options framework|skill discovery in reinforcement learning
+强化学习	复杂决策	目标条件策略	goal-conditioned reinforcement learning|hindsight experience replay|universal value function approximation
+强化学习	复杂决策	安全强化学习	safe reinforcement learning|constrained Markov decision processes|risk-sensitive reinforcement learning
+强化学习	复杂决策	强化学习泛化	generalization in reinforcement learning|transfer in reinforcement learning|meta reinforcement learning
+强化学习	复杂决策	部分可观察决策	partially observable Markov decision processes|POMDP|belief state planning
+强化学习	序贯试验	多臂老虎机	multi-armed bandits|contextual bandits|linear bandits|stochastic bandit
+强化学习	序贯试验	在线决策遗憾	online learning regret|adversarial online learning|prediction with expert advice|online convex optimization
+智能规划	搜索与规划	启发式搜索	heuristic search|A-star search|admissible heuristics|state space search
+智能规划	搜索与规划	自动任务规划	automated planning|classical planning|hierarchical task network planning|planning domain definition language|PDDL planning
+智能规划	搜索与规划	多主体路径规划	multi-agent path finding|multi-agent pathfinding|conflict-based search|multi-agent path planning
+智能规划	搜索与规划	约束满足	constraint satisfaction|constraint programming|satisfiability solving|SAT solving|answer set programming
+智能规划	搜索与规划	时序逻辑规划	temporal logic planning|linear temporal logic synthesis|planning with temporal constraints
+知识推理	逻辑建模	逻辑推理	automated theorem proving|first-order logic reasoning|description logic|symbolic reasoning|neuro-symbolic reasoning
+知识推理	逻辑建模	规则学习	inductive logic programming|logical rule learning|rule induction|learning Horn clauses
+知识推理	逻辑建模	本体知识建模	ontology reasoning|ontology alignment|knowledge representation ontology|ontological inference
+知识推理	逻辑建模	论证推理	abstract argumentation|computational argumentation|argument mining|argumentation frameworks
+博弈决策	博弈求解	博弈均衡	Nash equilibrium computation|game-theoretic equilibrium|extensive-form games|counterfactual regret minimization
+博弈决策	博弈求解	机制设计	mechanism design|auction design|incentive compatibility|strategic mechanism
+博弈决策	群体决策	公平资源分配	fair division|fair resource allocation|envy-free allocation|matching under preferences
+博弈决策	群体决策	群体选择	computational social choice|voting rules|preference aggregation|coalition formation
+博弈决策	群体决策	协作博弈	cooperative game theory|coalitional games|cooperative game solution concepts|coalition value estimation
+博弈决策	博弈求解	博弈智能体	game-playing agents|Monte Carlo tree search|game tree search|self-play in games
+可信学习	鲁棒性	对抗鲁棒性	adversarial robustness|adversarial training|certified robustness|adversarial examples
+可信学习	鲁棒性	后门防御	backdoor detection|backdoor defense|backdoor attacks in neural networks|trojan detection
+可信学习	鲁棒性	分布外检测	out-of-distribution detection|OOD detection|outlier exposure|open-set out of distribution recognition
+可信学习	鲁棒性	鲁棒性评测	corruption robustness|robustness benchmarks|common corruptions|performance under distribution shift
+可信学习	隐私保护	差分隐私	differential privacy|differentially private learning|privacy accounting|DP-SGD
+可信学习	隐私保护	数据隐私审计	membership inference|model inversion privacy|privacy leakage auditing|training data extraction
+可信学习	隐私保护	机器遗忘	machine unlearning|selective forgetting in trained models|certified data removal|right to be forgotten
+可信学习	隐私保护	安全协同计算	secure aggregation|privacy-preserving machine learning|encrypted inference|multiparty computation for machine learning
+可信学习	模型解释	特征归因	feature attribution|Shapley values|saliency explanations|integrated gradients
+可信学习	模型解释	概念解释	concept bottleneck models|concept-based explanations|interpretable concept discovery
+可信学习	模型解释	机制解释	mechanistic interpretability|probing language model representations|sparse autoencoders for interpretability|circuit analysis of transformers
+可信学习	模型解释	反事实解释	counterfactual explanations|algorithmic recourse|actionable recourse
+可信学习	公平与安全	算法公平	algorithmic fairness|fair classification|group fairness|fair representation learning
+可信学习	公平与安全	有害内容识别	toxicity detection|hate speech detection|online abuse detection|harmful content moderation
+可信学习	公平与安全	模型安全对齐	language model safety alignment|jailbreak evaluation|red teaming language models|safe response generation
+可信学习	公平与安全	合成内容鉴别	deepfake detection|synthetic image detection|face forgery detection|AI-generated image detection
+可信学习	公平与安全	数字水印	digital watermarking|image watermarking|model watermarking|robust watermark embedding
+高效计算	模型压缩	模型量化	neural network quantization|post-training quantization|quantization-aware training|low-bit language models
+高效计算	模型压缩	模型剪枝	neural network pruning|structured pruning|weight sparsification|lottery ticket hypothesis
+高效计算	模型压缩	知识蒸馏	knowledge distillation|teacher-student distillation|student model compression
+高效计算	模型压缩	模型合并	model merging|task arithmetic|weight-space merging|merging fine-tuned models
+高效计算	大模型推理加速	推测解码	speculative decoding|draft model decoding|speculative sampling for language models
+高效计算	大模型推理加速	注意力缓存压缩	KV cache compression|key-value cache eviction|attention cache quantization
+高效计算	大模型推理加速	令牌精简	token pruning|visual token compression|token merging|token sparsification
+高效计算	大模型推理加速	稀疏专家模型	mixture of experts|sparse expert routing|mixture-of-experts load balancing|expert parallelism
+高效计算	分布式学习	联邦优化	federated learning|federated optimization|federated averaging|non-IID federated aggregation
+高效计算	分布式学习	个性化联邦学习	personalized federated learning|heterogeneous federated personalization|client personalization
+高效计算	分布式学习	通信高效训练	communication-efficient distributed training|decentralized stochastic optimization|gradient compression|distributed SGD
+高效计算	分布式学习	并行训练	tensor parallel training|pipeline parallelism|distributed large model training|memory-efficient model training
+高效计算	硬件加速	神经网络加速器	neural network accelerator|hardware-aware neural inference|accelerator design for deep learning
+高效计算	硬件加速	边缘推理	on-device inference|edge inference|mobile deployment of neural networks|edge AI inference

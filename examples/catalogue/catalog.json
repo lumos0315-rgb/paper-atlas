@@ -1,0 +1,395 @@
+{
+  "generation": "sample-edition-1796685730723970712",
+  "updated": "2026-12-08T07:22:36+08:00",
+  "total": 22,
+  "domains": 3,
+  "tasks": 8,
+  "leaves": 16,
+  "signals": {
+    "明确": 20,
+    "一般": 2
+  },
+  "text_kinds": {
+    "abstract": 22
+  },
+  "venues": [
+    {
+      "venue": "CVPR",
+      "year": 2026,
+      "count": 8,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          12,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          18,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          22,
+          1
+        ],
+        [
+          23,
+          1
+        ],
+        [
+          27,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "CVPR",
+      "year": 2022,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          21,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "CVPR",
+      "year": 2021,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          17,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "ICLR",
+      "year": 2025,
+      "count": 7,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          14,
+          1
+        ],
+        [
+          15,
+          1
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          26,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "ICLR",
+      "year": 2024,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          17,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "Nature",
+      "year": 2023,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          24,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "RSS",
+      "year": 2024,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          16,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "RSS",
+      "year": 2023,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          20,
+          1
+        ]
+      ]
+    },
+    {
+      "venue": "Science",
+      "year": 2023,
+      "count": 1,
+      "coverage": "公开目录精选样例，仅统计本样例收录条目",
+      "leaves": [
+        [
+          24,
+          1
+        ]
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "root",
+      "parent": null,
+      "label": "全部主题",
+      "level": 0,
+      "description": "当前范围内全部论文的主研究方向。"
+    },
+    {
+      "id": "t-1ea345c67dbd35d",
+      "parent": "root",
+      "label": "工业检测",
+      "level": 1,
+      "description": "包括缺陷筛查、缺陷定位、缺陷数据、设备监测。"
+    },
+    {
+      "id": "t-954fe1bb957969a",
+      "parent": "root",
+      "label": "具身智能",
+      "level": 1,
+      "description": "包括机器人操作、机器人策略、空间导航、运动控制等研究任务。"
+    },
+    {
+      "id": "t-e2edd30ad8f4ad2",
+      "parent": "root",
+      "label": "气象",
+      "level": 1,
+      "description": "包括降水预报、热带气旋预报、大气预报、大气观测等研究任务。"
+    },
+    {
+      "id": "t-00626ee20a12478",
+      "parent": "t-1ea345c67dbd35d",
+      "label": "缺陷筛查",
+      "level": 2,
+      "description": "包括工业外观异常检测、少样本缺陷检测、零样本缺陷检测、多类别产品质检。"
+    },
+    {
+      "id": "t-3ff21eefce7eda0",
+      "parent": "t-954fe1bb957969a",
+      "label": "机器人操作",
+      "level": 2,
+      "description": "包括物体抓取、灵巧手操作、双臂协作、接触操作等研究任务。"
+    },
+    {
+      "id": "t-424115b2ea5d4be",
+      "parent": "t-e2edd30ad8f4ad2",
+      "label": "大气预报",
+      "level": 2,
+      "description": "包括全球天气预报、区域天气预报、概率天气预报、极端天气预警等研究任务。"
+    },
+    {
+      "id": "t-97ce8d9f8268eea",
+      "parent": "t-e2edd30ad8f4ad2",
+      "label": "大气观测",
+      "level": 2,
+      "description": "包括气象数据同化、气象观测重建。"
+    },
+    {
+      "id": "t-a62e96d5a40fc1a",
+      "parent": "t-954fe1bb957969a",
+      "label": "空间导航",
+      "level": 2,
+      "description": "包括指令导航、目标导航、自主探索建图、机器人避障。"
+    },
+    {
+      "id": "t-bec76f13e407c4b",
+      "parent": "t-1ea345c67dbd35d",
+      "label": "缺陷定位",
+      "level": 2,
+      "description": "包括表面缺陷分割、零样本缺陷定位、三维缺陷定位、弱监督缺陷定位。"
+    },
+    {
+      "id": "t-e9e91a26d8b91aa",
+      "parent": "t-954fe1bb957969a",
+      "label": "机器人策略",
+      "level": 2,
+      "description": "包括视觉语言动作模型、扩散动作策略、示教模仿、跨机器人迁移等研究任务。"
+    },
+    {
+      "id": "t-f2483d392b895f9",
+      "parent": "t-e2edd30ad8f4ad2",
+      "label": "降水预报",
+      "level": 2,
+      "description": "包括短时降水预报、降水预报订正。"
+    },
+    {
+      "id": "t-00c36716aadf0fc",
+      "parent": "t-f2483d392b895f9",
+      "label": "短时降水预报",
+      "level": 3,
+      "description": "研究方向为短时降水预报，属于降水预报。相关术语包括 precipitation nowcasting、radar echo extrapolation。",
+      "aliases": "precipitation nowcasting|radar echo extrapolation|rainfall nowcasting|short-term quantitative precipitation forecasting"
+    },
+    {
+      "id": "t-2b09300915d1a64",
+      "parent": "t-424115b2ea5d4be",
+      "label": "区域天气预报",
+      "level": 3,
+      "description": "研究方向为区域天气预报，属于大气预报。相关术语包括 regional weather forecasting、local atmospheric forecasting。",
+      "aliases": "regional weather forecasting|local atmospheric forecasting|limited-area weather prediction|high-resolution regional weather model"
+    },
+    {
+      "id": "t-38fd2e35fd7cdc0",
+      "parent": "t-3ff21eefce7eda0",
+      "label": "物体可操作性",
+      "level": 3,
+      "description": "研究方向为物体可操作性，属于机器人操作。相关术语包括 affordance grounding for robotic manipulation、object affordance prediction。",
+      "aliases": "affordance grounding for robotic manipulation|object affordance prediction|actionable affordance|articulated object manipulation"
+    },
+    {
+      "id": "t-391ebf9f74c5b8c",
+      "parent": "t-97ce8d9f8268eea",
+      "label": "气象数据同化",
+      "level": 3,
+      "description": "研究方向为气象数据同化，属于大气观测。相关术语包括 atmospheric data assimilation、weather data assimilation。",
+      "aliases": "atmospheric data assimilation|weather data assimilation|assimilating weather observations|ensemble variational assimilation"
+    },
+    {
+      "id": "t-4f388cda81cf2a0",
+      "parent": "t-e9e91a26d8b91aa",
+      "label": "机器人策略评测",
+      "level": 3,
+      "description": "研究方向为机器人策略评测，属于机器人策略。相关术语包括 evaluating robot policies、robot manipulation benchmarks。",
+      "aliases": "evaluating robot policies|robot manipulation benchmarks|benchmark for robot learning|testing vision-language-action models|robot policy evaluation"
+    },
+    {
+      "id": "t-66451d28fe1ee50",
+      "parent": "t-bec76f13e407c4b",
+      "label": "零样本缺陷定位",
+      "level": 3,
+      "description": "研究方向为零样本缺陷定位，属于缺陷定位。相关术语包括 zero-shot defect localization、zero-shot visual anomaly localization。",
+      "aliases": "zero-shot defect localization|zero-shot visual anomaly localization|zero-shot industrial anomaly segmentation|pixel-level zero-shot anomaly localization"
+    },
+    {
+      "id": "t-6e543064b5c8746",
+      "parent": "t-00626ee20a12478",
+      "label": "少样本缺陷检测",
+      "level": 3,
+      "description": "研究方向为少样本缺陷检测，属于缺陷筛查。相关术语包括 few-shot industrial anomaly detection、few-shot defect detection。",
+      "aliases": "few-shot industrial anomaly detection|few-shot defect detection|few-shot visual anomaly detection|few-shot anomaly detection on MVTec"
+    },
+    {
+      "id": "t-76578448068380f",
+      "parent": "t-a62e96d5a40fc1a",
+      "label": "指令导航",
+      "level": 3,
+      "description": "研究方向为指令导航，属于空间导航。相关术语包括 vision-and-language navigation、language-guided robot navigation。",
+      "aliases": "vision-and-language navigation|language-guided robot navigation|vision language navigation|embodied instruction following"
+    },
+    {
+      "id": "t-b026e4426c11a4b",
+      "parent": "t-e9e91a26d8b91aa",
+      "label": "扩散动作策略",
+      "level": 3,
+      "description": "研究方向为扩散动作策略，属于机器人策略。相关术语包括 diffusion policy for robot manipulation、action diffusion for visuomotor control。",
+      "aliases": "diffusion policy for robot manipulation|action diffusion for visuomotor control|diffusion-based robot policy|flow matching robot policy"
+    },
+    {
+      "id": "t-ba19ad7801de78f",
+      "parent": "t-00626ee20a12478",
+      "label": "工业外观异常检测",
+      "level": 3,
+      "description": "研究方向为工业外观异常检测，属于缺陷筛查。相关术语包括 industrial visual anomaly detection、industrial anomaly detection。",
+      "aliases": "industrial visual anomaly detection|industrial anomaly detection|visual inspection of manufactured products|MVTec AD|VisA industrial anomaly"
+    },
+    {
+      "id": "t-c5be0234edf1157",
+      "parent": "t-e9e91a26d8b91aa",
+      "label": "示教模仿",
+      "level": 3,
+      "description": "研究方向为示教模仿，属于机器人策略。相关术语包括 robot learning from demonstration、robot imitation learning。",
+      "aliases": "robot learning from demonstration|robot imitation learning|visual imitation for manipulation|robotic behavior cloning"
+    },
+    {
+      "id": "t-d1918c8ef10a34c",
+      "parent": "t-3ff21eefce7eda0",
+      "label": "接触操作",
+      "level": 3,
+      "description": "研究方向为接触操作，属于机器人操作。相关术语包括 contact-rich manipulation、force-guided robot manipulation。",
+      "aliases": "contact-rich manipulation|force-guided robot manipulation|compliant robotic insertion|force-controlled assembly"
+    },
+    {
+      "id": "t-d7fbb37b72b9af5",
+      "parent": "t-424115b2ea5d4be",
+      "label": "全球天气预报",
+      "level": 3,
+      "description": "研究方向为全球天气预报，属于大气预报。相关术语包括 global weather forecasting、data-driven atmospheric forecasting。",
+      "aliases": "global weather forecasting|data-driven atmospheric forecasting|medium-range weather prediction|numerical weather prediction|weather foundation model"
+    },
+    {
+      "id": "t-f67c35e1cca4803",
+      "parent": "t-e9e91a26d8b91aa",
+      "label": "视觉语言动作模型",
+      "level": 3,
+      "description": "研究方向为视觉语言动作模型，属于机器人策略。相关术语包括 vision-language-action model、vision language action policy。",
+      "aliases": "vision-language-action model|vision language action policy|robotic VLA|language-conditioned robot policy|VLA models for manipulation"
+    },
+    {
+      "id": "t-f7c483f9a2e7e92",
+      "parent": "t-424115b2ea5d4be",
+      "label": "概率天气预报",
+      "level": 3,
+      "description": "研究方向为概率天气预报，属于大气预报。相关术语包括 probabilistic weather forecasting、ensemble weather forecasting。",
+      "aliases": "probabilistic weather forecasting|ensemble weather forecasting|uncertainty in numerical weather forecasts"
+    },
+    {
+      "id": "t-fab775f501caeed",
+      "parent": "t-a62e96d5a40fc1a",
+      "label": "自主探索建图",
+      "level": 3,
+      "description": "研究方向为自主探索建图，属于空间导航。相关术语包括 autonomous robotic exploration、active robotic mapping。",
+      "aliases": "autonomous robotic exploration|active robotic mapping|embodied exploration|frontier-based exploration"
+    }
+  ],
+  "chunk": 1024,
+  "buckets": 32,
+  "coverage_files": [],
+  "source_revision": "33716231e37d30c1a6e38a75747885a4b870fb09"
+}

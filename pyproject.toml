@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper-atlas-agent"
+version = "0.1.0"
+description = "Interactive paper topic atlas and evidence-grounded research agent"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+research = ["beautifulsoup4>=4.12,<5", "requests>=2.32,<3", "pypdf>=5,<7", "cryptography>=43"]
+catalogues = ["requests>=2.32,<3", "beautifulsoup4>=4.12,<5", "lxml>=5", "PyYAML>=6,<7"]
+analysis = ["numpy>=1.26,<3", "faiss-cpu>=1.8", "scipy>=1.12", "matplotlib>=3.8", "networkx>=3.2",
+            "torch>=2.3", "transformers>=4.51,<5", "pypdf>=5,<7"]
+hosting = ["websocket-client>=1.8,<2", "huggingface-hub>=0.26,<1"]
+test = ["numpy>=1.26,<3", "faiss-cpu>=1.8", "scipy>=1.12", "matplotlib>=3.8", "networkx>=3.2", "pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/lumos0315-rgb/paper-atlas"
+Demo = "https://huggingface.co/spaces/lynchjames0315/paper-atlas"
+
+[project.scripts]
+paper-atlas = "paper_trends.public:main"
+paper-trends = "paper_trends.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["paper_trends*", "embodied_research*"]
+
+[tool.setuptools.data-files]
+"share/paper-atlas/assets" = ["assets/*.tsv", "assets/*.md", "assets/*.json", "assets/*.otf", "assets/*.txt"]
+"share/paper-atlas/assets/atlas-web" = ["assets/atlas-web/*.html", "assets/atlas-web/*.css", "assets/atlas-web/*.js", "assets/atlas-web/*.json", "assets/atlas-web/*.woff2"]
+"share/paper-atlas/assets/atlas-web/vendor" = ["assets/atlas-web/vendor/*"]
+"share/paper-atlas/examples/catalogue" = ["examples/catalogue/*.json", "examples/catalogue/directory.bin"]
+"share/paper-atlas/huggingface-space" = ["huggingface-space/build.py", "huggingface-space/static.js", "huggingface-space/README.md"]
+"share/paper-atlas/research-gateway" = ["research-gateway/worker.mjs", "research-gateway/wrangler.jsonc"]

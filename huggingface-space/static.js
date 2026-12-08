@@ -167,7 +167,7 @@
   }
 
   const fold = (s) => s.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "");
-  const stop = new Set(("the and for with from using based via into over that their this toward towards through our how can are what which learn paper papers research study 的是 如何 进行 研究 论文 方法 样的 哪些 我想 方向 可以 数据 训练").split(" "));
+  const stop = new Set(("the and for with from using based via into over that their this toward towards through our how can are what which learn paper papers research study of on at by in to as an is be it 的是 如何 进行 研究 论文 方法 样的 哪些 我想 方向 可以 数据 训练").split(" "));
   function tokens(text) {
     const result = new Set();
     for (const word of fold(text).match(/[a-z0-9]+|[\u3400-\u9fff]+/g) || []) {
@@ -195,7 +195,7 @@
   }
   // Colloquial question terms bridge Chinese topic labels and English paper titles.
   const bridges = [
-    [/瑕疵|缺陷|质检/, "缺陷", "defect defects anomaly anomalous"],
+    [/瑕疵|缺陷|质检/, "缺陷", "defect defects defective anomaly anomalous"],
     [/小样本|少样本|少量|几张|少数样本/, "少样本", "few shot"],
     [/生成|合成|造样本/, "生成", "generation synthesis synthetic generating", 2],
     [/台风|飓风|热带气旋/, "台风", "typhoon hurricane cyclone"],
@@ -220,18 +220,92 @@
     [/检索/, "检索", "retrieval"],
     [/重建/, "重建", "reconstruction"],
   ];
-  function parseQuery(q) {
-    const clean = fold(q.trim());
-    const words = new Set(tokens(clean)), title = new Map([...words].map((w) => [w, 1]));
+  const normalized = (text) => fold(text)
+    .replace(/([a-z0-9])([\u3400-\u9fff])/g, "$1 $2")
+    .replace(/([\u3400-\u9fff])([a-z0-9])/g, "$1 $2")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  function subjectOf(text) {
+    return text.trim()
+      .replace(/^(?:(?:请(?:问)?|帮我|给我|我想|麻烦)\s*)*(?:查找|搜索|检索|找一下|查一下|找|查询)\s*(?:一下)?\s*(?:有关|关于)?\s*/u, "")
+      .replace(/^(?:(?:我想|我想了解|请问)\s*)?(?:有哪些关于|关于)\s*/u, "")
+      .replace(/\s*(?:的(?:相关)?(?:研究)?论文(?:有哪些)?|相关论文|有哪些论文)[？?。！!]*$/u, "")
+      .replace(/^(?:please\s+)?(?:find|search(?:\s+for)?|look up|show me|list)\s+(?:(?:me|some|relevant)\s+)*/i, "")
+      .replace(/^(?:research\s+)?(?:papers|articles|studies)\s+(?:on|about|related to)\s+/i, "")
+      .trim();
+  }
+
+  // Variants share a vote. Repeating “networks” and “network” cannot satisfy two keywords.
+  function forms(word) {
+    if (!/^[a-z]{3,}$/.test(word)) return [word];
+    const special = [
+      ["robot", "robots", "robotic", "robotics"],
+      ["grasp", "grasps", "grasping"],
+      ["anomaly", "anomalies", "anomalous"],
+    ].find(group => group.includes(word));
+    if (special) return special;
+    if (/^(?:series|species|analysis|basis|physics|graphics|dynamics|statistics|news)$/.test(word))
+      return [word];
+    const single = /[^aeiou]ies$/.test(word) ? word.slice(0, -3) + "y" :
+      /(?:ches|shes|sses|xes|zzes)$/.test(word) ? word.slice(0, -2) :
+      /[^siu]s$/.test(word) ? word.slice(0, -1) : word;
+    const plural = /[^aeiou]y$/.test(single) ? single.slice(0, -1) + "ies" :
+      /(?:ch|sh|ss|x|z)$/.test(single) ? single + "es" : single + "s";
+    return [...new Set([single, word, plural])];
+  }
+
+  // Conventional variants: https://isf.sites.sheffield.ac.uk/isf/conventional-variants
+  const formingVariants = [
+    {name:"single", code:"spif", term:/\bsingle point incremental (?:sheet (?:metal )?)?forming\b|(?:板料|板材|钣金)?单点(?:板料|板材|钣金)?(?:渐进|增量)(?:成形|成型)/u},
+    {name:"two", code:"tpif", term:/\btwo point incremental (?:sheet (?:metal )?)?forming\b|(?:板料|板材|钣金)?双点(?:板料|板材|钣金)?(?:渐进|增量)(?:成形|成型)/u},
+    {name:"double", code:"dsif", term:/\bdouble (?:side|sided) incremental (?:sheet (?:metal )?)?forming\b|(?:板料|板材|钣金)?双面(?:板料|板材|钣金)?(?:渐进|增量)(?:成形|成型)/u},
+    {name:"sheet", code:"isf", term:/\bincremental (?:sheet(?: metal)?|metal sheet) forming\b|\b(?:sheet(?: metal)?|metal sheet) incremental forming\b|\bincremental forming of (?:sheet metal|(?:(?:metal|thin|aluminium|aluminum|alloy|steel|stainless|titanium|magnesium|copper|polymer|composite|aa\d+)\s+){0,4}sheets?)\b|(?:金属薄板|金属板材|板材|板料|钣金|薄板)(?:渐进|增量)(?:式)?(?:成形|成型)|(?:渐进|增量)(?:板材|板料|钣金)(?:成形|成型)/u},
+  ];
+  const formingAnchors = ["incremental","forming","sheet","sheets","spif","tpif","dsif","isf","渐进","增量","成形","成型"];
+  function formingTerm(text, wanted = "", isQuery = false) {
+    const words = new Set(text.split(" "));
+    for (const variant of formingVariants) {
+      if (wanted && wanted !== "sheet" && wanted !== variant.name) continue;
+      const literal = variant.term.exec(text)?.[0];
+      if (literal) return {name:variant.name, literal};
+      if (words.has(variant.code) &&
+          ((isQuery && variant.name !== "sheet" && text === variant.code) ||
+           /\b(?:formability|springback|toolpaths?|sheet metal|(?:sheet|metal) forming|(?:aluminium|aluminum|steel|titanium) sheets?)\b|板料|钣金|薄板|成形力/.test(text)))
+        return {name:variant.name, literal:variant.code};
+    }
+    return null;
+  }
+  function parseQuery(q = "") {
+    const clean = normalized(subjectOf(q)), words = new Set(tokens(clean));
+    const title = new Map([...words].map(w => [w, 1]));
+    const family = formingTerm(clean, "", true);
+    const residual = family ? clean.replace(family.literal, " ").replace(/\b(?:isf|spif|tpif|dsif|process(?:es)?)\b|工艺/gu, " ").trim() : clean;
+    const direct = tokens(residual), groups = new Map();
+    for (const w of direct.filter(w => /^[a-z0-9]/.test(w))) {
+      const alternatives = forms(w);
+      groups.set(alternatives[0], alternatives);
+      for (const alt of alternatives) if (!title.has(alt)) title.set(alt, 0.85);
+    }
     const concepts = [];
     for (const [pattern, cn, en, weight = 1] of bridges) {
       if (!pattern.test(clean)) continue;
       for (const w of tokens(cn)) words.add(w);
       const terms = en.split(" ");
-      concepts.push({ terms, weight });
+      // “shot” alone also occurs in zero-shot and one-shot papers.
+      concepts.push({terms: cn === "少样本" ? ["few"] : terms, weight});
       for (const w of terms) if (!title.has(w)) title.set(w, 0.6);
     }
-    return { clean, words, title, concepts, chinese: /[\u3400-\u9fff]/.test(clean) };
+    const chinese = /[\u3400-\u9fff]/.test(clean);
+    if (chinese && !groups.size && !concepts.length)
+      for (const w of direct.filter(w => /[\u3400-\u9fff]/.test(w))) groups.set(w, [w]);
+    if (family) for (const w of formingAnchors) if (!title.has(w)) title.set(w, 0.6);
+    const core = [...groups.values()];
+    const minimum = core.length <= 5 ? core.length : Math.ceil(core.length * 0.75);
+    const quoted = [...q.matchAll(/"([^"]+)"|“([^”]+)”/g)].map(m => normalized(m[1] || m[2])).filter(Boolean);
+    const external = family && !residual ? ({
+      sheet:"incremental sheet forming",single:"single point incremental forming",
+      two:"two point incremental forming",double:"double sided incremental forming"
+    })[family.name] : subjectOf(q);
+    return {clean, words, title, concepts, chinese, family, core, minimum, quoted, external};
   }
   function conceptCoverage(concepts, hasWord) {
     if (!concepts.length) return 1;
@@ -244,10 +318,12 @@
   }
   function leafScores(query, s) {
     indexProfiles();
-    const scores = new Float64Array(nodes.length);
+    const scores = new Float64Array(nodes.length), exact = new Set();
     let best = 0;
     profiles.forEach((p, i) => {
-      if (!p) return;
+      if (!p || !s.counts[i]) return;
+      if (query.clean && (paths[i].some(k => normalized(nodes[k].label) === query.clean) ||
+          p.aliases.some(a => normalized(a) === query.clean))) exact.add(i);
       let score = 0;
       for (const w of query.words) {
         const weight = p.words.get(w);
@@ -264,78 +340,166 @@
       scores[i] = score;
       best = Math.max(best, score);
     });
-    const related = [];
     for (let i = 0; i < scores.length; i++) {
-      if (!s.counts[i] || scores[i] < Math.max(2.1, best * 0.48)) scores[i] = 0;
-      else {
-        scores[i] = scores[i] / best;
-        related.push(i);
-      }
+      scores[i] = best && scores[i] >= Math.max(2.1, best * 0.48) ? scores[i] / best : 0;
     }
-    related.sort((a, b) => scores[b] - scores[a] || s.counts[b] - s.counts[a] || compare(nodes[a].label, nodes[b].label));
-    return { scores, related };
+    return {scores, exact};
   }
-  async function queryRanking(s, text, signal) {
-    const query = parseQuery(text), { scores, related } = leafScores(query, s);
-    const lexical = new Float32Array(catalog.total);
-    const hits = new Uint16Array(catalog.total);
-    const words = [...query.title.entries()].slice(0, 55);
-    await loadDirectory();
-    check(signal);
-    const groups = new Map();
-    for (const [word, weight] of words) {
-      const b = (word.charCodeAt(0) * 31 + word.charCodeAt(word.length - 1) + word.length) % catalog.buckets;
-      if (!groups.has(b)) groups.set(b, []);
-      groups.get(b).push([word, weight]);
+  async function titlePostings(query, signal) {
+    const buckets = new Map(), postings = new Map();
+    for (const w of query.title.keys()) {
+      const bucket = (w.charCodeAt(0) * 31 + w.charCodeAt(w.length - 1) + w.length) % catalog.buckets;
+      if (!buckets.has(bucket)) buckets.set(bucket, []);
+      buckets.get(bucket).push(w);
     }
-    await Promise.all([...groups].map(async ([b, keys]) => {
-      const index = await file("words-" + b + ".json");
+    await Promise.all([...buckets].map(async ([bucket, words]) => {
+      const index = await file("words-" + bucket + ".json");
       check(signal);
-      for (const [w, weight] of keys) {
-        const postings = Object.hasOwn(index, w) ? index[w] : [];
-        const value = weight * Math.log(1 + catalog.total / (1 + postings.length));
-        for (const doc of postings) {
-          lexical[doc] += value;
-          if (weight === 1) hits[doc]++;
+      for (const w of words) postings.set(w, Object.hasOwn(index, w) ? index[w] : []);
+    }));
+    return postings;
+  }
+
+  function coveredGroups(groups, postings) {
+    const counts = new Uint16Array(catalog.total), seen = new Uint16Array(catalog.total);
+    groups.forEach((variants, i) => {
+      for (const word of variants) {
+        for (const doc of postings.get(word) || []) {
+          if (seen[doc] === i + 1) continue;
+          seen[doc] = i + 1;
+          counts[doc]++;
         }
       }
-    }));
-    check(signal);
-    const ranking = [];
-    const topicWeight = query.chinese ? 18 : (words.length < 4 ? 7 : 2);
-    const minWords = query.chinese || words.length < 3 ? 1 : Math.ceil(words.length * 0.30);
-    for (let doc = 0; doc < catalog.total; doc++) {
-      if (!s.volumes.has(volumeOf(doc))) continue;
-      const leaf = leafOf(doc), topic = scores[leaf];
-      if (!topic && (query.chinese ? lexical[doc] === 0 : hits[doc] < minWords)) continue;
-      ranking.push({ doc, leaf, score: topic * topicWeight + lexical[doc] + hits[doc] * 1.8 });
-    }
-    ranking.sort((a, b) => b.score - a.score || a.doc - b.doc);
-    const shortlist = ranking.slice(0, 36);
-    const titles = await shortTitles(shortlist.map(r=>r.doc), signal);
-    for (const [j, r] of shortlist.entries()) {
-      const t = fold(titles[j]), titleTokens = new Set(tokens(t));
-      const direct = [...titleTokens].filter((w) => query.title.has(w));
-      if (query.concepts.length >= 2) {
-        const coverage = conceptCoverage(query.concepts, (w) => titleTokens.has(w));
-        r.score = r.score * (0.45 + 0.55 * coverage) + 12 * coverage;
-      }
-      if (t.includes(query.clean) && query.clean.length > 2) r.score += t === query.clean ? 800 : 80;
-      r.reason = direct.length ? "题名匹配 " + direct.slice(0, 6).join("、") + "。"
-                                 : "主分类为「" + nodes[r.leaf].label + "」，与输入的研究方向匹配。";
-    }
-    shortlist.sort((a, b) => b.score - a.score || a.doc - b.doc);
-    const threshold = shortlist.length ? Math.min(32, shortlist[0].score * 0.55) : Infinity;
-    const ordered = [...shortlist, ...ranking.slice(shortlist.length)].filter(r => r.score >= threshold);
-    const top = ordered.slice(0,12), matched = new Map();
-    for (const r of top) matched.set(r.leaf, (matched.get(r.leaf) || 0) + 1);
-    const choices = [...new Set([...related.slice(0,3), ...matched.keys(), ...related])].slice(0,5);
-    return {docs:ordered.map(r=>r.doc), reasons:new Map(shortlist.map(r=>[r.doc,r.reason])),
-      topics:choices.map(i=>({id:nodes[i].id,label:nodes[i].label,path:nodePath(i),count:s.counts[i],matched:matched.get(i)||0}))};
+    });
+    return counts;
   }
+
+  function titleConceptCoverage(concepts, postings) {
+    if (concepts.length < 2) return null;
+    const hitWeights = new Float32Array(catalog.total);
+    const totalWeight = concepts.reduce((sum, c) => sum + c.weight, 0);
+    for (const {terms, weight} of concepts) {
+      const docs = new Set();
+      for (const word of terms) for (const doc of postings.get(word) || []) docs.add(doc);
+      for (const doc of docs) hitWeights[doc] += weight / totalWeight;
+    }
+    return hitWeights;
+  }
+
+  function formingCandidates(postings) {
+    const ends = new Set(["forming","成形","成型"].flatMap(w => postings.get(w) || []));
+    const candidates = new Set(["spif","tpif","dsif","isf"].flatMap(w => postings.get(w) || []));
+    for (const w of ["incremental","渐进","增量"])
+      for (const doc of postings.get(w) || []) if (ends.has(doc)) candidates.add(doc);
+    return candidates;
+  }
+
+  const hasPhrase = (title, phrase) => /[\u3400-\u9fff]/.test(phrase)
+    ? title.includes(phrase) : (" " + title + " ").includes(" " + phrase + " ");
+
+  function reason(query, row) {
+    const title = normalized(row.title), terms = new Set(tokens(title));
+    const matched = query.core.map(group => group.find(w => terms.has(w))).filter(Boolean);
+    if (query.family) {
+      const match = formingTerm(title, query.family.name);
+      if (match) return "题名中的「" + match.literal + "」对应所查成形工艺。" +
+        (matched.length ? "题名还匹配 " + matched.join("、") + "。" : "");
+    }
+    if (query.quoted.length)
+      return "题名包含指定短语「" + query.quoted.join("」、「") + "」。";
+    if (query.clean && hasPhrase(title, query.clean))
+      return "题名包含" + (query.core.length > 1 ? "完整短语" : "") + "「" + query.clean + "」。";
+    if (matched.length > 1)
+      return "题名匹配 " + matched.length + "/" + query.core.length + " 个关键词　" + matched.join("、") + "。";
+    const direct = [...terms].filter(w => query.title.has(w));
+    if (direct.length) return "题名匹配 " + direct.slice(0, 6).join("、") + "。";
+    return "分类路径匹配「" + row.path.map(p => p.label).join(" › ") + "」。";
+  }
+
+  async function queryRanking(s, text, signal) {
+    const query = parseQuery(text);
+    if (!query.title.size) return {query, docs: [], topics: []};
+    const {scores, exact} = leafScores(query, s);
+    await loadDirectory();
+    check(signal);
+    const postings = await titlePostings(query, signal);
+    const covered = coveredGroups(query.core, postings), lexical = new Float32Array(catalog.total);
+    for (const [w, docs] of postings) {
+      const value = query.title.get(w) * Math.log(1 + catalog.total / (1 + docs.length));
+      for (const doc of docs) lexical[doc] += value;
+    }
+    const familyDocs = query.family ? formingCandidates(postings) : null;
+    // Single quoted words already have an exact posting; reading every title for "learning" is unnecessary.
+    const indexedQuotes = query.quoted.filter(phrase => postings.has(phrase) && /^[a-z0-9]+$/.test(phrase));
+    const quoteHits = indexedQuotes.length ? coveredGroups(indexedQuotes.map(word => [word]), postings) : null;
+    const conceptHits = titleConceptCoverage(query.concepts, postings);
+    const allowCategory = query.chinese && !query.family && !/[a-z0-9]/.test(query.clean);
+    const candidates = [];
+    const topicWeight = query.chinese ? 18 : (query.core.length < 4 ? 7 : 2);
+    for (let doc = 0; doc < catalog.total; doc++) {
+      if (!s.volumes.has(volumeOf(doc)) || (familyDocs && !familyDocs.has(doc))) continue;
+      const leaf = leafOf(doc), topic = scores[leaf];
+      // A taxonomy overlap cannot waive an explicitly requested title term.
+      // A complete Chinese category name can still retrieve the papers catalogued under it.
+      if (quoteHits && quoteHits[doc] !== indexedQuotes.length) continue;
+      const namedCategory = allowCategory && exact.has(leaf);
+      if (covered[doc] < query.minimum && !namedCategory) continue;
+      if (!lexical[doc] && !topic && !namedCategory) continue;
+      let score = lexical[doc] + covered[doc] * 1.8 + topic * topicWeight;
+      if (conceptHits) {
+        const coverage = conceptHits[doc];
+        score = score * (0.45 + 0.55 * coverage) + 12 * coverage;
+      }
+      candidates.push({doc, leaf, score});
+    }
+    const byScore = (a,b) => b.score - a.score || a.doc - b.doc;
+    candidates.sort(byScore);
+    // Mandatory phrases are verified throughout the result set, including later pages and select-all.
+    const mustReadTitle = Boolean(query.family || indexedQuotes.length !== query.quoted.length);
+    const inspected = mustReadTitle ? candidates : candidates.slice(0, candidates.length <= 100 ? 100 : 36);
+    const titles = await shortTitles(inspected.map(r => r.doc), signal);
+    const verified = [];
+    inspected.forEach((row, i) => {
+      const title = normalized(titles[i]);
+      if (query.family && !formingTerm(title, query.family.name)) return;
+      if (!query.quoted.every(phrase => hasPhrase(title, phrase))) return;
+      if (query.clean && hasPhrase(title, query.clean)) row.score += title === query.clean ? 800 : 80;
+      verified.push(row);
+    });
+    const ranked = mustReadTitle ? verified : candidates;
+    ranked.sort(byScore);
+    const usesConceptThreshold = !query.minimum && !mustReadTitle && ranked.length;
+    const floor = usesConceptThreshold ? Math.min(32, ranked[0].score * 0.55) : 0;
+    const ordered = ranked.filter(row => row.score >= floor);
+    const matched = new Map(), leaders = new Map();
+    for (const {leaf} of ordered) matched.set(leaf, (matched.get(leaf) || 0) + 1);
+    for (const {leaf} of ordered.slice(0, 12)) leaders.set(leaf, (leaders.get(leaf) || 0) + 1);
+    const choices = [...matched.keys()].sort((a, b) =>
+      (leaders.get(b) || 0) - (leaders.get(a) || 0) ||
+      matched.get(b) - matched.get(a) || compare(nodes[a].label, nodes[b].label)
+    ).slice(0, 5);
+    return {
+      query,
+      docs: ordered.map(row => row.doc),
+      topics: choices.map(i => ({
+        id: nodes[i].id, label: nodes[i].label, path: nodePath(i),
+        count: s.counts[i], matched: matched.get(i),
+      })),
+    };
+  }
+
   async function shortTitles(docs, signal) {
-    if (!catalog.selection_index) return (await records(docs, signal)).map(p=>p.title);
-    return Promise.all(docs.map(async doc=>(await file("titles-"+Math.floor(doc/catalog.chunk)+".json"))[doc%catalog.chunk]));
+    if (!catalog.selection_index) return (await records(docs, signal)).map(p => p.title);
+    const blocks = [...new Set(docs.map(doc => Math.floor(doc / catalog.chunk)))];
+    const loaded = new Map();
+    for (let i = 0; i < blocks.length; i += 8) {
+      check(signal);
+      await Promise.all(blocks.slice(i, i + 8).map(async block => {
+        loaded.set(block, await file("titles-" + block + ".json"));
+      }));
+    }
+    check(signal);
+    return docs.map(doc => loaded.get(Math.floor(doc / catalog.chunk))[doc % catalog.chunk]);
   }
   function ranked(s, p, signal) {
     const key = JSON.stringify([p.q,p.venue||"",p.year||"",p.sourceType||""]);
@@ -347,10 +511,12 @@
   }
   async function search(s, p, signal) {
     const result = await ranked(s,p,signal);
-    const size=12, page=Math.max(1,Math.min(+p.page||1,Math.ceil(result.docs.length/size)||1));
-    const docs=result.docs.slice((page-1)*size,page*size), rows=await records(docs,signal);
-    rows.forEach((row,j)=>{row.reason=result.reasons.get(docs[j]) || "题名或研究主题与方向匹配。";});
-    return {mode:"静态题录检索",message:"按题名和中英文分类词匹配",papers:rows,topics:result.topics,
+    const size = 12;
+    const page = Math.max(1, Math.min(+p.page || 1, Math.ceil(result.docs.length / size) || 1));
+    const rows = await records(result.docs.slice((page - 1) * size, page * size), signal);
+    for (const row of rows) row.reason = reason(result.query, row);
+    const message = result.query.family ? "按成形工艺术语及对应写法核对题名" : "按题名与中英文分类词核对";
+    return {mode:"静态题录检索",message,papers:rows,topics:result.topics,externalQuery:result.query.external,
       total:result.docs.length,page,page_size:size};
   }
   async function idList() {

@@ -677,7 +677,7 @@
       '<section class="panel search-intro"><h2 class="section-title">' +
       icon("search") +
       '按研究问题找论文</h2><p>' +
-      (publicAtlas ? '输入中文研究方向、英文关键词或论文题名。检索使用已收录的题名和中英文分类词，结果可点开来源核对。' : '写下研究对象、任务或实际限制。结果会列出相关分类和支持推荐理由的论文原文。') +
+      (publicAtlas ? '输入中文方向、英文术语或论文题名。多词英文检索会核对关键词组合，给短语加双引号可精确匹配题名。' : '写下研究对象、任务或实际限制。结果会列出相关分类和支持推荐理由的论文原文。') +
       '</p><div class="suggested">' +
       examples
         .map(
@@ -713,7 +713,7 @@
           (breadcrumb ? "<small>" + esc(breadcrumb) + "</small>" : "") +
           (t.count !== undefined
             ? "<small>" +
-              (t.matched !== undefined ? "本次推荐 " + count(t.matched) + " 篇 · " : "") +
+              (t.matched !== undefined ? "本次匹配 " + count(t.matched) + " 篇 · " : "") +
               "该分类共 " +
               count(t.count) +
               " 篇</small>"
@@ -722,12 +722,19 @@
         );
       })
       .join("");
-    const more =
+    const expandScope =
       route.where !== "all" && (route.venue || route.year || route.sourceType)
         ? '<a class="action ghost" data-route href="' +
-          esc(href({ ...route, where: "all" })) +
+          esc(href({ ...route, where: "all", page: 1 })) +
           '">在全库检索</a>'
         : "";
+    const externalQuery = publicAtlas && (data.externalQuery || route.q).trim();
+    const externalSearch = externalQuery
+      ? '<a class="action ghost" target="_blank" rel="noopener noreferrer" href="' +
+        esc("https://search.crossref.org/?q=" + encodeURIComponent(externalQuery)) +
+        '">在 Crossref 查库外论文 ↗</a>'
+      : "";
+    const emptyActions = [expandScope, externalSearch].filter(Boolean).join(" ");
     const explanation = typeof data.message === "string" ? data.message : "";
     content.innerHTML =
       '<div class="search-overview"><h2>' +
@@ -751,7 +758,12 @@
       " 篇</span></h2></div>" +
       (papers.length
         ? '<ol class="list-papers">' + papers.map((p) => paperItem(p, scope)).join("") + "</ol>"
-        : empty("当前范围没有足够证据的论文", "可换用更具体的任务词，或调整搜索范围。", more)) +
+        : empty(
+            "当前范围未找到能确认匹配的论文",
+            publicAtlas ? "公开检索覆盖已收录的题名和主题分类。可调整范围、换用同义术语，或查询其他刊会。" :
+              "可换用更具体的任务词，或调整搜索范围。",
+            emptyActions
+          )) +
       "</section></div>";
   }
   function attachPickList(data,route,signal) {
@@ -815,7 +827,7 @@
         if (controller.signal.aborted) return;
         renderSearch(data, route, scope);
         const parent=content.querySelector(".results-panel");
-        if(parent && window.AtlasSelection) {
+        if(parent && window.AtlasSelection && (data.total ?? data.papers.length) > 0) {
           const params={...filters(scope),q:route.q};
           const bar=document.createElement("div");parent.querySelector(".section-head").after(bar);
           AtlasSelection.scopeControl(bar,[params],data.total??data.papers.length);

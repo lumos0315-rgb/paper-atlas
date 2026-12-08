@@ -730,9 +730,7 @@
         : "";
     const externalQuery = publicAtlas && (data.externalQuery || route.q).trim();
     const externalSearch = externalQuery
-      ? '<a class="action ghost" target="_blank" rel="noopener noreferrer" href="' +
-        esc("https://search.crossref.org/?q=" + encodeURIComponent(externalQuery)) +
-        '">在 Crossref 查库外论文 ↗</a>'
+      ? '<button type="button" class="action ghost" id="external-search" aria-controls="external-results">查库外论文</button>'
       : "";
     const emptyActions = [expandScope, externalSearch].filter(Boolean).join(" ");
     const explanation = typeof data.message === "string" ? data.message : "";
@@ -764,8 +762,58 @@
               "可换用更具体的任务词，或调整搜索范围。",
             emptyActions
           )) +
+      (externalSearch && !papers.length
+        ? '<section class="external-results" id="external-results" aria-label="库外论文" hidden>' +
+          '<h3>库外论文</h3><p role="status"></p><ol></ol></section>' : "") +
       "</section></div>";
+    const lookup = content.querySelector("#external-search");
+    if (lookup) attachExternalSearch(lookup, route, scope, externalQuery);
   }
+
+  function attachExternalSearch(button, route, scope, term) {
+    const signal = state.controller.signal;
+    const panel = content.querySelector("#external-results");
+    const status = panel.querySelector('[role="status"]'), list = panel.querySelector("ol");
+    const scopeText = (scope.year ? scope.year + " 年" : "全部年份") + " · 全部刊会";
+    button.addEventListener("click", async () => {
+      panel.hidden = false;
+      button.disabled = true;
+      status.textContent = "正在查询公共书目并核对题名…";
+      list.replaceChildren();
+      panel.querySelector(".external-browse")?.remove();
+      try {
+        const result = await publicAtlas.get("externalSearch", {q: route.q, year: scope.year}, signal);
+        if (signal.aborted) return;
+        const source = result.sources.join("、");
+        status.textContent = scopeText + (source ? " · " + source : "") + " · " +
+          (result.papers.length ? "展示 " + result.papers.length + " 篇题名匹配的论文" :
+            "本次返回的题名中未找到可靠匹配。");
+        list.innerHTML = result.papers.map(p => {
+          const url = "https://doi.org/" + p.doi.split("/").map(encodeURIComponent).join("/");
+          const meta = [p.venue, p.year, "DOI " + p.doi].filter(Boolean).join(" · ");
+          return '<li><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
+            esc(p.title) + '</a><small>' + esc(meta) + '</small></li>';
+        }).join("");
+        if (result.papers.length) {
+          button.hidden = true;
+          return;
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        status.textContent = err.message || "暂时无法查询公共书目，可重试。";
+      } finally {
+        if (!signal.aborted) button.disabled = false;
+      }
+      const link = document.createElement("a");
+      link.className = "external-browse";
+      link.href = "https://search.crossref.org/?q=" + encodeURIComponent(term);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "在 Crossref 网站继续查询 ↗";
+      panel.append(link);
+    });
+  }
+
   function attachPickList(data,route,signal) {
     if (!window.AtlasSelection || !data.node) return;
     const params={...filters(route),node:data.node.id};

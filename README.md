@@ -19,7 +19,7 @@ python3 -m paper_trends.public demo
 python3 -m paper_trends.public serve
 ```
 
-浏览器打开 [本地地图](http://127.0.0.1:8000/)。试试选择 **2026、CVPR**，点进一个词云，再点一篇论文查看出处。也可以清除刊会和年份筛选，搜索 `CutPaste`、`Diffusion Policy` 或 `weather forecasting`。公开网页会核对英文术语的关键词组合，双引号可指定题名短语。未查到可靠匹配时可以直接用当前术语去 Crossref 查其他刊会。
+浏览器打开 [本地地图](http://127.0.0.1:8000/)。试试选择 **2026、CVPR**，点进一个词云，再点一篇论文查看出处。也可以清除刊会和年份筛选，搜索 `CutPaste`、`Diffusion Policy` 或 `weather forecasting`。公开网页会核对英文术语的关键词组合，双引号可指定题名短语。库内没有可靠匹配时，点击「查库外论文」可检索 Crossref 或 OpenAIRE，按当前年份展示经题名核对的 DOI。
 
 ## 使用完整公开目录
 

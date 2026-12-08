@@ -127,3 +127,64 @@ def test_compound_terms_scopes_and_selection(tmp_path):
     assert set(results["ice"]["ids"]) == {rows[i][0] for i in (14, 15)}
     assert results["unmatched"]["ids"] == results["unmatched"]["topics"] == []
     assert results["chinese"]["externalQuery"] == "incremental sheet forming"
+
+
+@pytest.mark.skipif(not NODE, reason="Node.js is needed to execute the public search worker")
+def test_external_results_require_title_year_and_doi():
+    from paper_trends.common import ROOT
+
+    script = """
+const assert = require("node:assert/strict");
+global.self = {location: {href:"https://paper-atlas.example/"}};
+require(process.argv[1]);
+const params = {q:"Incremental sheet forming",year:"2026"};
+const titles = [
+  "Thermal effects in incremental sheet forming",
+  "Springback in single-point incremental forming",
+  "Incremental forming of steel sheets",
+  "Incremental learning for sheet metal forming",
+  "Loss from a Greenland ice sheet",
+];
+const rows = titles.map((title,i) => ({
+  title: [title], DOI: "10.1234/test" + i, type: "journal-article",
+  published: {"date-parts": [[2026]]}, "container-title": ["Fixture Journal"]
+}));
+rows.push({...rows[0]}, {...rows[0],DOI:"10.1234/old",published:{"date-parts":[[2024]]}},
+          {...rows[0],DOI:null}, {...rows[0],type:"dataset",DOI:"10.1234/data"});
+const calls = [];
+let unavailable = new Set();
+global.fetch = async (url, options) => {
+  calls.push(url.hostname);
+  assert.equal(options.credentials,"omit");
+  if (unavailable.has(url.hostname)) return {ok:false, status:429};
+  if (url.hostname==="api.crossref.org") {
+    assert.equal(url.searchParams.get("query.title"),"incremental sheet forming");
+    assert.match(url.searchParams.get("filter"),/until-pub-date:2026-12-31/);
+    return {ok:true, json:async()=>({message:{items:rows}})};
+  }
+  assert.equal(url.hostname,"api.openaire.eu");
+  assert.equal(url.searchParams.get("publicationYear"),"2026");
+  return {ok:true,json:async()=>({results:rows.map(r=>({
+    mainTitle:r.title[0], pids:[{scheme:"doi",value:r.DOI}], type:r.type==="dataset"?"dataset":"publication",
+    publicationDate:String(r.published["date-parts"][0][0]), container:{name:"Fixture Journal"}
+  }))})};
+};
+(async () => {
+  for (const provider of ["Crossref","OpenAIRE"]) {
+    const result = await PaperAtlasStatic.get("externalSearch",params);
+    assert.deepEqual(result.sources,[provider]);
+    assert.deepEqual(result.papers.map(p=>p.title),titles.slice(0,3));
+    assert.ok(result.papers.every(p=>p.source===provider));
+    unavailable.add("api.crossref.org");
+  }
+  assert.deepEqual(calls,["api.crossref.org","api.crossref.org","api.openaire.eu"]);
+  unavailable.add("api.openaire.eu");
+  await assert.rejects(PaperAtlasStatic.get("externalSearch",params),/限流/);
+  const controller = new AbortController();
+  controller.abort();
+  const before = calls.length;
+  await assert.rejects(PaperAtlasStatic.get("externalSearch",params,controller.signal),{name:"AbortError"});
+  assert.equal(calls.length,before);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+"""
+    subprocess.run([NODE, "-e", script, str(ROOT / "huggingface-space/static.js")], check=True)

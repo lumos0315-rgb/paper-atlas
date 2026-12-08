@@ -397,9 +397,18 @@
   const hasPhrase = (title, phrase) => /[\u3400-\u9fff]/.test(phrase)
     ? title.includes(phrase) : (" " + title + " ").includes(" " + phrase + " ");
 
+  function matchesPhrases(query, title) {
+    return (!query.family || formingTerm(title, query.family.name)) &&
+      query.quoted.every(phrase => hasPhrase(title, phrase));
+  }
+
+  function matchedWords(query, terms) {
+    return query.core.map(group => group.find(word => terms.has(word))).filter(Boolean);
+  }
+
   function reason(query, row) {
     const title = normalized(row.title), terms = new Set(tokens(title));
-    const matched = query.core.map(group => group.find(w => terms.has(w))).filter(Boolean);
+    const matched = matchedWords(query, terms);
     if (query.family) {
       const match = formingTerm(title, query.family.name);
       if (match) return "题名中的「" + match.literal + "」对应所查成形工艺。" +
@@ -461,8 +470,7 @@
     const verified = [];
     inspected.forEach((row, i) => {
       const title = normalized(titles[i]);
-      if (query.family && !formingTerm(title, query.family.name)) return;
-      if (!query.quoted.every(phrase => hasPhrase(title, phrase))) return;
+      if (!matchesPhrases(query, title)) return;
       if (query.clean && hasPhrase(title, query.clean)) row.score += title === query.clean ? 800 : 80;
       verified.push(row);
     });
@@ -519,6 +527,78 @@
     return {mode:"静态题录检索",message,papers:rows,topics:result.topics,externalQuery:result.query.external,
       total:result.docs.length,page,page_size:size};
   }
+  // Lookup is opt-in. These records are displayed separately from the edition and its selection index.
+  async function outsideIndex(provider, term, year, signal) {
+    const crossref = provider === "Crossref";
+    const url = new URL(crossref ? "https://api.crossref.org/works" :
+      "https://api.openaire.eu/graph/v2/researchProducts");
+    const params = crossref
+      ? {"query.title": term, rows: "24", select: "title,DOI,container-title,published,type"}
+      : {mainTitle: term, pageSize: "24", type: "publication"};
+    if (year) {
+      if (crossref) params.filter = "from-pub-date:" + year + "-01-01,until-pub-date:" + year + "-12-31";
+      else params.publicationYear = year;
+    }
+    url.search = new URLSearchParams(params);
+    const request = new AbortController();
+    const abort = () => request.abort();
+    check(signal);
+    signal?.addEventListener("abort", abort, {once: true});
+    const timer = setTimeout(abort, 10000);
+    try {
+      const response = await fetch(url, {credentials: "omit", referrerPolicy: "no-referrer", signal: request.signal});
+      if (!response.ok) throw new Error(provider + " HTTP " + response.status);
+      const data = await response.json();
+      if (crossref) return data.message.items
+        .filter(r => ["journal-article", "proceedings-article", "posted-content"].includes(r.type))
+        .map(r => ({
+          title: r.title?.[0], doi: r.DOI, venue: r["container-title"]?.[0],
+          year: r.published?.["date-parts"]?.[0]?.[0],
+        }));
+      return data.results.filter(r => r.type === "publication").map(r => ({
+        title: r.mainTitle,
+        doi: r.pids?.find(id => id.scheme?.toLowerCase() === "doi")?.value,
+        venue: r.container?.name, year: r.publicationDate?.slice(0, 4),
+      }));
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+    }
+  }
+
+  async function externalPapers(p, signal) {
+    const query = parseQuery(p.q);
+    const year = /^\d{4}$/.test(String(p.year)) ? String(p.year) : "";
+    const papers = [], seen = new Set(), sources = [];
+    if (!query.title.size) return {papers, sources};
+    for (const provider of ["Crossref", "OpenAIRE"]) {
+      check(signal);
+      let rows;
+      try {
+        rows = await outsideIndex(provider, query.external, year, signal);
+      } catch {
+        check(signal);
+        continue;
+      }
+      sources.push(provider);
+      for (const row of rows) {
+        const title = String(row.title || "").replace(/<[^>]*>/g, "").trim();
+        const doi = String(row.doi || "").toLowerCase().trim();
+        if (!title || !/^10\.\d{4,9}\/\S+$/.test(doi) || seen.has(doi) || (year && String(row.year) !== year)) continue;
+        const text = normalized(title), words = new Set(tokens(text));
+        if (!matchesPhrases(query, text) || matchedWords(query, words).length < query.minimum) continue;
+        if (query.concepts.length && !query.family && conceptCoverage(query.concepts, w => words.has(w)) < 0.6 &&
+            !hasPhrase(text, query.clean)) continue;
+        seen.add(doi);
+        papers.push({title, doi, year: row.year || "", venue: row.venue || "", source: provider});
+        if (papers.length === 6) break;
+      }
+      if (papers.length >= 3) break;
+    }
+    if (!sources.length) throw new Error("书目服务暂时无法连接或正在限流，请稍后重试。");
+    return {papers, sources};
+  }
+
   async function idList() {
     if (!identities) {
       if (catalog.selection_index) identities = await file("identity.json");
@@ -602,6 +682,7 @@
   globalThis.PaperAtlasStatic = {
     dataRoot: base.href,
     async get(name, params = {}, signal) {
+      if (name === "externalSearch") return externalPapers(params, signal);
       params={...params,venue:AtlasVenues.label(params.venue)};
       if (!inWorker && typeof Worker !== "undefined" && ["search","ids","refs","pickedCount","papers"].includes(name))
         return background(name,params,signal,params.dataRoot || base.href);

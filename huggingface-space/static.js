@@ -258,7 +258,7 @@
     {name:"single", code:"spif", term:/\bsingle point incremental (?:sheet (?:metal )?)?forming\b|(?:板料|板材|钣金)?单点(?:板料|板材|钣金)?(?:渐进|增量)(?:成形|成型)/u},
     {name:"two", code:"tpif", term:/\btwo point incremental (?:sheet (?:metal )?)?forming\b|(?:板料|板材|钣金)?双点(?:板料|板材|钣金)?(?:渐进|增量)(?:成形|成型)/u},
     {name:"double", code:"dsif", term:/\bdouble (?:side|sided) incremental (?:sheet (?:metal )?)?forming\b|(?:板料|板材|钣金)?双面(?:板料|板材|钣金)?(?:渐进|增量)(?:成形|成型)/u},
-    {name:"sheet", code:"isf", term:/\bincremental (?:sheet(?: metal)?|metal sheet) forming\b|\b(?:sheet(?: metal)?|metal sheet) incremental forming\b|\bincremental forming of (?:sheet metal|(?:(?:metal|thin|aluminium|aluminum|alloy|steel|stainless|titanium|magnesium|copper|polymer|composite|aa\d+)\s+){0,4}sheets?)\b|(?:金属薄板|金属板材|板材|板料|钣金|薄板)(?:渐进|增量)(?:式)?(?:成形|成型)|(?:渐进|增量)(?:板材|板料|钣金)(?:成形|成型)/u},
+    {name:"sheet", code:"isf", term:/\bincremental (?:sheet(?: metal)?|metal sheet) forming\b|\b(?:sheet(?: metal)?|metal sheet) incremental forming\b|\bincremental forming of (?:sheet metal|(?:(?:metal|thin|aluminium|aluminum|alloy|steel|stainless|titanium|magnesium|copper|polymer|polycarbonate|thermoplastic|composite|aa\d+)\s+){0,4}sheets?)\b|(?:金属薄板|金属板材|板材|板料|钣金|薄板)(?:渐进|增量)(?:式)?(?:成形|成型)|(?:渐进|增量)(?:板材|板料|钣金)(?:成形|成型)/u},
   ];
   const formingAnchors = ["incremental","forming","sheet","sheets","spif","tpif","dsif","isf","渐进","增量","成形","成型"];
   function formingTerm(text, wanted = "", isQuery = false) {
@@ -537,7 +537,10 @@
       : {mainTitle: term, pageSize: "24", type: "publication"};
     if (year) {
       if (crossref) params.filter = "from-pub-date:" + year + "-01-01,until-pub-date:" + year + "-12-31";
-      else params.publicationYear = year;
+      else {
+        params.fromPublicationDate = year + "-01-01";
+        params.toPublicationDate = year + "-12-31";
+      }
     }
     url.search = new URLSearchParams(params);
     const request = new AbortController();
@@ -555,7 +558,9 @@
           title: r.title?.[0], doi: r.DOI, venue: r["container-title"]?.[0],
           year: r.published?.["date-parts"]?.[0]?.[0],
         }));
-      return data.results.filter(r => r.type === "publication").map(r => ({
+      const paperTypes = new Set(["article", "conference object", "conference paper", "preprint", "review"]);
+      return data.results.filter(r => r.type === "publication" &&
+        r.instances?.some(instance => paperTypes.has(String(instance.type).toLowerCase()))).map(r => ({
         title: r.mainTitle,
         doi: r.pids?.find(id => id.scheme?.toLowerCase() === "doi")?.value,
         venue: r.container?.name, year: r.publicationDate?.slice(0, 4),

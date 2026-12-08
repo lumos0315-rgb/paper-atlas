@@ -150,7 +150,9 @@ const rows = titles.map((title,i) => ({
   published: {"date-parts": [[2026]]}, "container-title": ["Fixture Journal"]
 }));
 rows.push({...rows[0]}, {...rows[0],DOI:"10.1234/old",published:{"date-parts":[[2024]]}},
-          {...rows[0],DOI:null}, {...rows[0],type:"dataset",DOI:"10.1234/data"});
+          {...rows[0],DOI:null}, {...rows[0],type:"dataset",DOI:"10.1234/data"},
+          {...rows[0],type:"book-chapter",DOI:"10.1234/book"},
+          {...rows[0],type:"patent",DOI:"10.1234/patent"});
 const calls = [];
 let unavailable = new Set();
 global.fetch = async (url, options) => {
@@ -163,9 +165,11 @@ global.fetch = async (url, options) => {
     return {ok:true, json:async()=>({message:{items:rows}})};
   }
   assert.equal(url.hostname,"api.openaire.eu");
-  assert.equal(url.searchParams.get("publicationYear"),"2026");
+  assert.equal(url.searchParams.get("fromPublicationDate"),"2026-01-01");
+  assert.equal(url.searchParams.get("toPublicationDate"),"2026-12-31");
   return {ok:true,json:async()=>({results:rows.map(r=>({
     mainTitle:r.title[0], pids:[{scheme:"doi",value:r.DOI}], type:r.type==="dataset"?"dataset":"publication",
+    instances:[{type:{"journal-article":"Article","book-chapter":"Part of book or chapter of book",patent:"Patent"}[r.type]}],
     publicationDate:String(r.published["date-parts"][0][0]), container:{name:"Fixture Journal"}
   }))})};
 };

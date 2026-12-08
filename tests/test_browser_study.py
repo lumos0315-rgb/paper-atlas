@@ -85,6 +85,167 @@ def serve(handler):
         server.server_close()
 
 
+def point_examples(index):
+    examples = [
+        [
+            (
+                "遮挡改变视觉外观。",
+                "用前后帧复核。",
+                "相比 P1 的单帧估计，加入时序一致性。",
+            ),
+        ],
+        [
+            (
+                "同一目标在不同视角和遮挡下可能产生相似的观测，但实际的可见区域不同，需要在多个视角之间找到有效对照。"
+                * 3,
+                "对齐可见区域。",
+                "在 P1 的观测基础上只在重叠区域比较。",
+            ),
+            (
+                "视角切换后姿态不确定。",
+                "利用前一视角预测。",
+                "相比 P1，增加跨视角验证。",
+            ),
+            ("预测置信度难以校准。", "将置信度分段检验。", ""),
+        ],
+        [
+            (
+                "极小目标的边界模糊。",
+                "对局部区域重新取样。",
+                "相比 P1，在原分辨率复查。",
+            ),
+            (
+                "多种误差影响同一个指标。",
+                "分别检验位置误差与角度误差。",
+                "在 P1 基础上分开比较角度 | 位置。",
+            ),
+        ],
+    ]
+    return [
+        {
+            "挑战": challenge,
+            "创新点": method,
+            "与现有研究的区别": difference,
+            "说明": f"用匹配的观测检查第 {n} 项假设，保留 P1 的对照条件。",
+        }
+        for n, (challenge, method, difference) in enumerate(
+            examples[(index - 1) % len(examples)], 1
+        )
+    ]
+
+
+def check_paper_picker(page, origin):
+    volume = page.js(
+        "PaperAtlasStatic.get('catalog').then(c=>c.venues.find(v=>v.count>0))"
+    )
+    source_type = page.js("AtlasVenues.kind(" + json.dumps(volume["venue"]) + ")")
+    scope = {"type": source_type, "venue": volume["venue"], "year": str(volume["year"])}
+    page.command(
+        "Page.navigate",
+        url=origin + "/?" + urllib.parse.urlencode(scope) + "&view=search#ideas",
+    )
+    page.wait(
+        "document.querySelector('#choose-papers') && !document.querySelector('#ideas-panel').hidden && !!document.querySelector('#content[aria-busy=false]')"
+    )
+    assert page.js(
+        "document.querySelector('#study-task').hidden && !document.querySelector('#study-history')"
+    )
+    assert page.js("AtlasSelection.size()") == 0
+    hint = page.js("document.querySelector('#study-pick-hint').textContent")
+    page.click("#choose-papers")
+    page.wait("!!document.querySelector('.cloud-link')")
+    params = dict(
+        urllib.parse.parse_qsl(urllib.parse.urlsplit(page.js("location.href")).query)
+    )
+    assert params == scope
+    for _ in range(3):
+        page.wait("!!document.querySelector('.cloud-link')")
+        assert (
+            page.js(
+                "document.querySelector('.cloud-title-line .selection-hint').textContent"
+            )
+            == hint
+        )
+        page.js(
+            "document.querySelector('.cloud-link').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))"
+        )
+        page.wait("!!document.querySelector('#content[aria-busy=false]')")
+    page.wait("!!document.querySelector('.list-pick-hint')")
+    leaf_url = page.js("location.href")
+    page.click(".papers-panel input[data-pick]")
+    page.wait("AtlasSelection.size()===1")
+    page.click("#search-nav")
+    page.click("#idea-tab")
+    page.js(
+        "document.querySelector('#model-key').value='tab-only'; document.querySelector('#study-focus').value='选文返回'"
+    )
+    page.click("#choose-papers")
+    page.wait(
+        "!!document.querySelector('.list-pick-hint') && !!document.querySelector('.papers-panel input[data-pick]:checked')"
+    )
+    assert page.js("location.href") == leaf_url
+    page.click(".papers-panel input[data-pick]:checked")
+    page.wait("AtlasSelection.size()===0")
+    page.click("#search-nav")
+    page.click("#idea-tab")
+    assert page.js("document.querySelector('#model-key').value") == "tab-only"
+    assert page.js("document.querySelector('#study-focus').value") == "选文返回"
+    page.command("Page.navigate", url=origin)
+    page.wait(
+        "!!document.querySelector('.cloud-link') && !!document.querySelector('.pick-bar input')"
+    )
+
+
+def check_comparison(page):
+    rows = page.js("""[...document.querySelector('.comparison-table').tBodies].map(b=>({
+      label:b.querySelector('th').textContent, span:b.querySelector('th').rowSpan,
+      items:[...b.rows].map(r=>[...r.querySelectorAll('.comparison-copy')].map(c=>[c.firstChild.textContent,c.lastChild.textContent]))
+    }))""")
+    assert [r["span"] for r in rows] == [1, 3, 2]
+    for index, group in enumerate(rows, 1):
+        assert group["label"] == "创新点 " + str(index)
+        expected = point_examples(index)
+        assert len(group["items"]) == len(expected)
+        for n, (cells, point) in enumerate(
+            zip(group["items"], expected, strict=True), 1
+        ):
+            assert [number for number, _ in cells] == [f"{n}."] * 3
+            assert [value for _, value in cells] == [
+                point["挑战"],
+                point["创新点"],
+                point["与现有研究的区别"] or "所选论文未提供明确对照",
+            ]
+    assert page.js(
+        "!!(document.querySelector('#study-cards').compareDocumentPosition(document.querySelector('#study-summary')) & 4) && !!(document.querySelector('#study-summary').compareDocumentPosition(document.querySelector('#study-ideas')) & 4)"
+    )
+    for width in (1440, 390):
+        page.command(
+            "Emulation.setDeviceMetricsOverride",
+            width=width,
+            height=850,
+            deviceScaleFactor=1,
+            mobile=width < 500,
+        )
+        layout = page.js("""(() => {
+            const box=document.querySelector('.comparison-scroll');
+            return {aligned:[...box.querySelectorAll('tbody tr')].every(r=>{
+                const top=[...r.querySelectorAll('.comparison-copy')].map(c=>c.getBoundingClientRect().top);
+                return Math.max(...top)-Math.min(...top)<2;
+            }), overflow:box.scrollWidth>box.clientWidth, fits:document.documentElement.scrollWidth<=innerWidth};
+        })()""")
+        assert layout == {"aligned": True, "overflow": width < 500, "fits": True}, (
+            layout
+        )
+    page.click("[aria-controls='report-2-point-3']")
+    assert page.js("document.activeElement.id") == "report-2-point-3"
+    assert page.js("document.activeElement.closest('details').open")
+    assert (
+        page.js("document.activeElement.nextElementSibling.lastChild.textContent")
+        == "所选论文未提供明确对照"
+    )
+    page.command("Emulation.clearDeviceMetricsOverride")
+
+
 class Model(http.server.BaseHTTPRequestHandler):
     quote = "A controlled evaluation compares visual estimates under occlusion."
     calls = []
@@ -201,6 +362,8 @@ class Model(http.server.BaseHTTPRequestHandler):
         else:
             if "作为科学复核者" in text:
                 result = json.loads(text.split("\n", 1)[1])["候选"]
+                if result["标题"] in ("研究方案2", "研究方案4"):
+                    result.pop("对应项", None)
             else:
                 index = sum(k == "draft" for k, _ in Model.calls) + 1
                 if Model.block_draft == index:
@@ -223,7 +386,14 @@ class Model(http.server.BaseHTTPRequestHandler):
                         "可证伪条件",
                     ]
                 }
-                result.update(标题="研究方案" + str(index), 证据=["P1"])
+                assert "对应项" in text and "同一个问题" in text
+                result.update(
+                    标题="研究方案" + str(index),
+                    证据=["P1"],
+                    对应项=point_examples(index),
+                )
+                if index == 4:
+                    result.pop("对应项")
             msg = {"content": json.dumps(result, ensure_ascii=False)}
         self.send({"choices": [{"message": msg}]})
 
@@ -296,6 +466,7 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "!!document.querySelector('.cloud-link') && !!document.querySelector('.pick-bar input')"
             )
+            check_paper_picker(page, origin)
             assert page.js("document.querySelector('#idea-modes').hidden")
             page.click(".pick-bar input")
             page.wait("AtlasSelection.size()===22")
@@ -328,7 +499,7 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "(async()=>{const j=await AtlasStudy.current();return j?.status==='paused'&&j.cursor===1})()"
             )
-            page.click("#browse-nav")
+            page.click("#choose-papers")
             page.wait("document.querySelector('#idea-modes').hidden")
             page.click("#search-nav")
             page.click("#idea-tab")
@@ -350,6 +521,9 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "AtlasStudy.current().then(j=>j?.status==='paused' && j.ideas.length===1)"
             )
+            page.wait(
+                "document.querySelectorAll('.comparison-table tbody').length===3 && document.querySelectorAll('.point-pending').length===2"
+            )
             assert sum(k == "compare" for k, _ in Model.calls) == 1
             page.command("Page.reload")
             page.wait(
@@ -367,6 +541,7 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             assert sum(k == "compare" for k, _ in Model.calls) == 1
             assert [v for k, v in Model.calls if k == "draft"] == [1, 2, 3]
             page.wait("document.querySelectorAll('.idea-result').length===3")
+            check_comparison(page)
             page.click("#study-download")
             for _ in range(100):
                 if list(downloads.glob("*.md")):
@@ -384,11 +559,79 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
                     "P2",
                 ]
             )
+            for idx in range(1, 4):
+                for n, point in enumerate(point_examples(idx), 1):
+                    delta = point["与现有研究的区别"] or "所选论文未提供明确对照"
+                    label = "创新点 " + str(idx) if n == 1 else ""
+                    cells = [
+                        f"{n}. " + text.replace("|", "\\|")
+                        for text in (point["挑战"], point["创新点"], delta)
+                    ]
+                    assert "| " + " | ".join([label, *cells]) + " |" in report
+                    section = report.split(f"### 创新点 {idx} · 第 {n} 项\n", 1)[
+                        1
+                    ].split("\n### ", 1)[0]
+                    assert all(
+                        value in section
+                        for value in (
+                            point["挑战"],
+                            point["创新点"],
+                            delta,
+                            point["说明"],
+                        )
+                    )
             assert sum(k == "card" for k, _ in Model.calls) == 2
             assert any(
                 m["role"] == "tool" for k, v in Model.calls if k == "card" for m in v
             )
             assert all(v is None for v in Model.source_headers)
+            before_legacy = list(Model.calls)
+            old_reports = [
+                {
+                    "具体挑战": "遮挡容易导致误差。还有其他原因。",
+                    "创新性": "1. 增加时序检查。相比 P1，本方案检查前后帧的一致性。",
+                    "已有工作的边界": "P1 记录了遮挡。",
+                },
+                {
+                    "具体挑战": "挑战1：强光反射。\n挑战2：暗部噪声。",
+                    "创新性": "针对挑战2：降低噪声。\n针对挑战1：识别反光。",
+                    "已有工作的边界": "针对挑战1：相比 P1，加入光照复核。",
+                },
+                {
+                    "具体挑战": "1. 光照。\n2. 噪声。",
+                    "创新性": "1. 独立列出的步骤。\n2. 不明确的次序。",
+                    "已有工作的边界": "缺少配对说明。",
+                },
+            ]
+            page.js(
+                """(async(oldReports)=>{
+                const j=await AtlasStudy.current();
+                j.ideas.forEach((idea,i)=>{delete idea.对应项;Object.assign(idea,oldReports[i]);});
+                await AtlasSelection.put('runs',j.id,j);
+            })("""
+                + json.dumps(old_reports, ensure_ascii=False)
+                + ")"
+            )
+            page.command("Page.reload")
+            page.wait("document.querySelectorAll('.comparison-table tbody').length===3")
+            legacy = page.js(
+                "[...document.querySelector('.comparison-table').tBodies].map(b=>[...b.rows].map(r=>[...r.querySelectorAll('.comparison-copy')].map(c=>c.lastChild.textContent)))"
+            )
+            assert legacy[0] == [
+                [
+                    "遮挡容易导致误差。",
+                    "增加时序检查。",
+                    "相比 P1，本方案检查前后帧的一致性。",
+                ]
+            ]
+            assert legacy[1] == [
+                ["强光反射。", "识别反光。", "相比 P1，加入光照复核。"],
+                ["暗部噪声。", "降低噪声。", "所选论文未提供明确对照"],
+            ]
+            assert all(row[1] == "原报告未标明此项对应的具体做法" for row in legacy[2])
+            assert Model.calls == before_legacy
+            assert page.js("document.querySelector('#model-key').value") == ""
+            config()
             previous = page.js("AtlasStudy.current().then(x=>x.id)")
             Model.offline_models = True
             page.click("#study-start")
@@ -431,6 +674,10 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "AtlasStudy.current().then(x=>x?.status==='done'&&x.read===1&&x.missing===1)"
             )
+            assert (
+                page.js("AtlasStudy.current().then(j=>j.ideas[0].对应项.length)") == 1
+            )
+            assert [v for k, v in Model.calls if k == "draft"] == [1, 2, 3, 4, 5, 6]
             page.js("window.fetch=()=>Promise.reject(new TypeError('Failed to fetch'))")
             page.js("document.querySelector('#model-config').requestSubmit()")
             page.wait(

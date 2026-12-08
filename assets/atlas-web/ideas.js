@@ -7,7 +7,9 @@
   const db = window.AtlasSelection,
     study = window.AtlasStudy;
   panel.innerHTML =
-    '<div class="study-head"><div><h2>从所选论文找创新点</h2><p>按摘要制作卡片，再比较机制、检验反例并形成三条研究假设。</p></div><span class="picked-sum">已选 <b data-picked-count>0</b> 篇</span></div>' +
+    '<div class="study-head study-intro"><div class="study-intro-title"><h2>从所选论文找创新点</h2><p>阅读摘要、比较方法，形成三条研究假设。</p></div>' +
+    '<div class="study-picker"><span class="selection-hint" id="study-pick-hint"></span><button type="button" class="action ghost" id="choose-papers">选择论文</button></div>' +
+    '<span class="picked-sum">已选 <b data-picked-count>0</b> 篇</span></div>' +
     '<details id="study-picks"><summary>查看勾选名单</summary><div id="pick-preview"></div><nav class="pick-pages" id="pick-pager"></nav></details>' +
     '<form id="model-config" autocomplete="off"><div class="model-grid"><label>模型 API 地址<input id="model-url" type="url" required placeholder="https://你的模型地址/v1"></label>' +
     '<label>个人 API Key<input id="model-key" type="password" required autocomplete="off" spellcheck="false" placeholder="仅在本次打开页面时使用"></label>' +
@@ -19,8 +21,11 @@
     '<section id="study-cards"><h3>论文阅读卡片</h3><div id="study-card-list"></div><nav id="card-pages" class="pick-pages"></nav></section>' +
     '<form id="supplement-form" hidden><label>论文编号（P 后的数字）<input id="supplement-index" type="number" min="1"></label><label>摘要来源网址<input id="supplement-url" type="url"></label>' +
     '<label>补充的摘要<textarea id="supplement-text" rows="3"></textarea></label><button class="action ghost">保存并续跑</button><button type="button" class="text-action" id="retry-sources">重新查来源</button></form>' +
-    '<div id="study-ideas"></div><button id="study-download" type="button" class="action primary" hidden>下载完整报告（Markdown）</button></section>' +
-    '<details id="study-history"><summary>本机研究记录</summary><div id="study-history-list"></div></details>';
+    '<section id="study-summary" aria-labelledby="study-summary-title"><h3 id="study-summary-title">研究记录</h3>' +
+    '<div class="comparison-scroll" role="region" aria-labelledby="study-summary-title" tabindex="0"><table class="comparison-table" aria-labelledby="study-summary-title">' +
+    '<thead><tr><th scope="col">编号</th><th scope="col">挑战</th><th scope="col">创新点具体是什么</th><th scope="col">与现有研究的区别</th></tr></thead></table></div></section>' +
+    '<div id="study-ideas"></div><button id="study-download" type="button" class="action primary" hidden>下载完整报告（Markdown）</button></section>';
+  $("#study-pick-hint").append($("#paper-pick-hint").content.cloneNode(true));
   $("#model-name").value = study.defaultModel;
   const node = (tag, value) => {
     const n = document.createElement(tag);
@@ -32,7 +37,6 @@
     stamp = 0,
     pickPage = 0,
     cardPage = 0,
-    inspecting = "",
     last = null,
     drawing = false,
     pending = false,
@@ -173,27 +177,83 @@
     if (c.note) d.append(node("p", c.note));
     return d;
   }
+  function pointId(ideaNumber, pointNumber) {
+    return "report-" + ideaNumber + "-point-" + pointNumber;
+  }
+  function showPoint(id) {
+    const heading = document.getElementById(id);
+    if (!heading) return;
+    heading.closest("details").open = true;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }
+  function summaryBody(ideaNumber, points) {
+    const group = node("tbody");
+    const label = node("th", "创新点 " + ideaNumber);
+    label.scope = "rowgroup";
+    if (!points) {
+      const row = node("tr"),
+        pending = node("td", "待生成");
+      pending.colSpan = 3;
+      pending.className = "point-pending";
+      row.append(label, pending);
+      group.append(row);
+      return group;
+    }
+    label.rowSpan = points.length;
+    points.forEach((point, i) => {
+      const row = node("tr");
+      if (i === 0) row.append(label);
+      for (const [column, field] of study.pointFields.entries()) {
+        const cell = node("td"),
+          copy = node("div");
+        copy.className = "comparison-copy";
+        const number = node(column === 0 ? "button" : "span", i + 1 + ".");
+        number.className = "point-index";
+        if (column === 0) {
+          const id = pointId(ideaNumber, i + 1);
+          number.type = "button";
+          number.setAttribute("aria-label", "查看创新点 " + ideaNumber + " 第 " + (i + 1) + " 项详文");
+          number.setAttribute("aria-controls", id);
+          number.onclick = () => showPoint(id);
+        }
+        copy.append(number, node("span", point[field]));
+        cell.append(copy);
+        row.append(cell);
+      }
+      group.append(row);
+    });
+    return group;
+  }
+  function detailPoints(ideaNumber, points) {
+    const details = node("details");
+    details.className = "report-points";
+    details.append(node("summary", "逐项说明（" + points.length + "）"));
+    points.forEach((point, i) => {
+      const heading = node("h4", "创新点 " + ideaNumber + " · 第 " + (i + 1) + " 项");
+      heading.id = pointId(ideaNumber, i + 1);
+      heading.tabIndex = -1;
+      const dl = node("dl");
+      for (const field of study.pointFields) dl.append(node("dt", field), node("dd", point[field]));
+      details.append(heading, dl);
+      if (point.说明) details.append(node("p", point.说明));
+    });
+    return details;
+  }
   async function draw() {
     if (!showing) return;
     const turn = ++stamp;
     await db.ready();
-    const active = await study.current(),
-      j = inspecting ? await db.read("runs", inspecting) : active;
+    const j = await study.current();
     if (turn !== stamp || !showing) return;
     last = j;
     $("#study-task").hidden = !j;
-    const terminal = !active || ["done", "archived"].includes(active.status),
+    const terminal = !j || ["done", "archived"].includes(j.status),
       running = study.isRunning();
     $("#study-start").hidden = !terminal;
     $("#study-start").disabled = running || !db.size();
-    $("#study-resume").hidden =
-      !active ||
-      terminal ||
-      active.status === "needs_abstract" ||
-      running ||
-      Boolean(inspecting && inspecting !== active.id);
-    $("#study-archive").hidden =
-      !active || terminal || running || Boolean(inspecting && inspecting !== active.id);
+    $("#study-resume").hidden = terminal || j.status === "needs_abstract" || running;
+    $("#study-archive").hidden = terminal || running;
     if (!j) return;
     $("#study-stage").textContent =
       j.stage +
@@ -218,30 +278,40 @@
       cardPage = p;
       queue();
     });
-    const root = $("#study-ideas"),
-      ideakey = j.id + "|" + j.ideas.length;
-    if (root.dataset.version !== ideakey) {
-      root.replaceChildren();
-      root.dataset.version = ideakey;
-      for (const [i, v] of j.ideas.entries()) {
-        const section = node("section");
-        section.className = "idea-result";
-        section.append(node("h3", i + 1 + "．" + v.标题));
-        const dl = node("dl");
-        for (const k of study.ideaFields.slice(1)) dl.append(node("dt", k), node("dd", v[k]));
-        section.append(dl);
-        const sources = node("p", "摘要证据　");
-        for (const ref of v.证据) {
-          const n = Number(ref.slice(1)) - 1,
-            c = await db.read("cards", [j.id, n]);
-          if (c)
-            sources.append(link(ref + " · " + c.paper.title, c.landing), document.createTextNode("　"));
-        }
-        if (turn !== stamp) return;
-        section.append(sources);
-        root.append(section);
-      }
+    const root = $("#study-ideas");
+    const version = j.id + "|" + j.ideas.length;
+    if (root.dataset.version === version) return;
+    const groups = j.ideas.map(study.reportPoints);
+    const reports = document.createDocumentFragment();
+    for (const [i, idea] of j.ideas.entries()) {
+      const section = node("section");
+      section.className = "idea-result";
+      section.append(node("h3", "创新点 " + (i + 1) + " · " + idea.标题), detailPoints(i + 1, groups[i]));
+      const dl = node("dl");
+      for (const k of study.ideaFields.slice(1)) dl.append(node("dt", k), node("dd", idea[k]));
+      section.append(dl);
+      const sources = node("p", "摘要证据　");
+      const cards = await Promise.all(
+        idea.证据.map((ref) => db.read("cards", [j.id, Number(ref.slice(1)) - 1])),
+      );
+      if (turn !== stamp || !showing) return;
+      cards.forEach((card, n) => {
+        if (card)
+          sources.append(
+            link(idea.证据[n] + " · " + card.paper.title, card.landing),
+            document.createTextNode("　"),
+          );
+      });
+      section.append(sources);
+      reports.append(section);
     }
+    const table = $("#study-summary table");
+    table.replaceChildren(
+      table.tHead,
+      ...Array.from({ length: 3 }, (_, i) => summaryBody(i + 1, groups[i])),
+    );
+    root.replaceChildren(reports);
+    root.dataset.version = version;
   }
   function queue() {
     if (!showing) return;
@@ -291,7 +361,6 @@
   };
   $("#study-start").onclick = () =>
     action(async () => {
-      inspecting = "";
       await useConfig();
       await study.start($("#study-focus").value);
     });
@@ -303,8 +372,7 @@
   $("#study-archive").onclick = () =>
     action(async () => {
       await study.archive();
-      inspecting = "";
-      note("已存入本机研究记录");
+      note("本次研究已归档，可以开始新的研究。");
     });
   $("#study-download").onclick = () => action(() => study.download(last));
   $("#study-picks").ontoggle = () => preview().catch((e) => note(e.message));
@@ -331,64 +399,6 @@
       await study.retryMissing(last.id, 0, "", "");
       await study.resume();
     });
-  $("#study-history").ontoggle = async () => {
-    if (!$("#study-history").open) return;
-    const runs = await db.transaction(["runs"], "readonly", (tx) =>
-      db.request(tx.objectStore("runs").getAll()),
-    );
-    const root = $("#study-history-list");
-    root.replaceChildren();
-    for (const j of runs.sort((a, b) => b.created - a.created)) {
-      const b = node(
-        "button",
-        (j.focus || "所选论文") +
-          " · " +
-          j.total +
-          " 篇 · " +
-          new Date(j.created).toLocaleString("zh-CN") +
-          " · " +
-          j.stage,
-      );
-      b.type = "button";
-      b.className = "history-row";
-      b.onclick = () => {
-        inspecting = j.id;
-        cardPage = 0;
-        queue();
-      };
-      root.append(b);
-    }
-    for (const rec of AtlasLegacy.entries()) {
-      const b = node("button", "读取旧版材料 · " + (rec.date || "原浏览器记录"));
-      b.type = "button";
-      b.className = "history-row";
-      b.onclick = () =>
-        action(async () => {
-          const key = ["legacy", rec.id];
-          let saved = await db.read("steps", key);
-          if (!saved) {
-            saved = await AtlasLegacy.read(rec);
-            if (saved.text) await db.put("steps", key, saved);
-          }
-          const box = node("details");
-          box.open = true;
-          box.append(
-            node("summary", saved.label + " · " + saved.stage),
-            node("pre", saved.text || "暂未生成材料"),
-          );
-          b.after(box);
-        });
-      root.append(b);
-    }
-    const back = node("button", "回到当前研究");
-    back.className = "text-action";
-    back.onclick = () => {
-      inspecting = "";
-      cardPage = 0;
-      queue();
-    };
-    root.append(back);
-  };
   window.addEventListener("atlas-study-progress", queue);
   window.addEventListener("atlas-selection", () => {
     if (showing) {

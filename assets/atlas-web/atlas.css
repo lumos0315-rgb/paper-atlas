@@ -434,6 +434,13 @@ h1 {
   height: 1.2rem;
 }
 .branch-heading { min-width: 0; }
+.cloud-title-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .8rem; }
+.selection-hint { color: var(--muted); font-size: .84rem; font-weight: 400; line-height: 1.55; }
+.list-pick-hint { margin: .35rem 0 .5rem; }
+@media (max-width: 700px) {
+  .cloud-title-line { display: grid; }
+  .map-panel .panel-head { align-items: flex-start; }
+}
 .branch-metrics {
   margin-top: .16rem;
   color: var(--muted);

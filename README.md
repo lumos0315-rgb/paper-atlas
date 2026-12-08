@@ -32,7 +32,7 @@ python3 -m paper_trends.public serve --output .atlas/full
 
 ## 使用自己的 Qwen
 
-在网页输入兼容 OpenAI Chat Completions 的 API 地址和模型 ID。默认模型 ID 为 `qwen3.8-27b-5090`，服务需向网站来源开放 CORS。个人 Key 只发给所填的模型服务。打开「本机研究记录」可回看已经生成的卡片和报告。[服务器设置和预检命令](docs/hosting.md)
+在网页输入兼容 OpenAI Chat Completions 的 API 地址和模型 ID。默认模型 ID 为 `qwen3.8-27b-5090`，服务需向网站来源开放 CORS。个人 Key 只发给所填的模型服务。「研究记录」位于本次研究的阅读卡片与三份详文之间。每个编号对应同一项挑战、方案和与已有研究的区别，网页和下载报告使用相同编号。[服务器设置和预检命令](docs/hosting.md)
 
 复现早期命令行研究时，可以继续使用原生 `paper-atlas atlas-ideas` 命令。该入口在本地快照和运行目录保存证据，使用原本的模型及独立审查服务。网页的勾选摘要流程实现在随站发布的浏览器模块中。[网页研究流程](assets/atlas-web/study.js)
 

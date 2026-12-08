@@ -22,6 +22,14 @@
     "评价指标",
     "可证伪条件",
   ];
+  const pointFields = ["挑战", "创新点", "与现有研究的区别"];
+  const noComparison = "所选论文未提供明确对照";
+  const pointInstructions =
+    '另给出“对应项”数组，每个元素为 {"挑战":"具体困难","创新点":"针对这一困难的具体做法","与现有研究的区别":"所选论文原来的做法，以及本方案改变了什么","说明":"对这一项的详细解释与摘要依据"}。' +
+    "一项只围绕同一个问题。每个梗概字段用一到两句，说明可展开；有几组有依据的对应关系就给几组。按阅读顺序排列，不手写编号。" +
+    "对照必须来自所选论文，能定位时在文字中引用 P 编号。依据不足时，区别填写“" +
+    noComparison +
+    "”。";
   const defaultModel = "qwen3.8-27b-5090",
     fanout = 6;
   const contextWindow = 26214;
@@ -440,6 +448,92 @@
       width = groups;
     }
   }
+  function pointText(value) {
+    if (!nonempty(value)) return "";
+    return value
+      .trim()
+      .replace(/^(?:[（(]\d+[）)]|[①-⑳]|\d+[、．.)）](?!\d))\s*/u, "")
+      .trim();
+  }
+  function structuredPoints(input) {
+    if (!Array.isArray(input) || !input.length) return null;
+    const points = [];
+    for (const row of input) {
+      const challenge = pointText(row?.挑战),
+        method = pointText(row?.创新点);
+      if (!challenge || !method) return null;
+      const point = {
+        挑战: challenge,
+        创新点: method,
+        与现有研究的区别: pointText(row.与现有研究的区别) || noComparison,
+      };
+      if (nonempty(row.说明)) point.说明 = row.说明.trim();
+      points.push(point);
+    }
+    return points;
+  }
+  function sentences(text) {
+    return String(text || "")
+      .split(/(?<=[。！？])\s*|(?<=[.!?])\s+(?=[A-Z])|\n+/u)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  function firstSentence(text) {
+    return sentences(text).map(pointText).find(Boolean) || "";
+  }
+  function explicitDifference(method, previous) {
+    const contrast = /相比|相较|不同于|区别于|基础上|unlike|whereas|compared (?:to|with)|in contrast/iu;
+    const reference = /P[1-9]\d*|所选|已有|现有|此前|先前|传统|基线|原方法|prior|previous|baseline/iu;
+    const proposed =
+      /本(?:研究|方案|文|方法|工作)|我们|所提(?:方法|方案)|(?:[，,])\s*(?:增加|引入|加入|新增|结合|采用)|our (?:approach|method)|we (?:introduce|propose)/iu;
+    return (
+      sentences(method).find((s) => contrast.test(s) && reference.test(s)) ||
+      sentences(previous).find((s) => (contrast.test(s) || reference.test(s)) && proposed.test(s)) ||
+      noComparison
+    );
+  }
+  // An old report may enumerate each field separately. Only an explicit challenge ID joins two lists.
+  function numberedPassages(text, requireReference = false) {
+    const source = String(text || "");
+    const markers = [
+      ...source.matchAll(
+        /(?:^|(?<=[\n。；;])\s*|[ \t]+)(?:(?:针对|对应)\s*)?(挑战|问题|难点)?[ \t]*(?:[（(]([1-9]\d*)[)）][ \t]*[：:、]?|([1-9]\d*)[ \t]*[：:、．.)）](?!\d))[ \t]*/gu,
+      ),
+    ];
+    const byId = new Map();
+    markers.forEach((m, i) => {
+      if (requireReference && !m[1]) return;
+      const id = Number(m[2] || m[3]);
+      const passage = source.slice(m.index + m[0].length, markers[i + 1]?.index).trim();
+      // Duplicate labels cannot unambiguously identify a passage.
+      byId.set(id, byId.has(id) ? "" : passage);
+    });
+    return byId;
+  }
+  function reportPoints(idea) {
+    const structured = structuredPoints(idea.对应项);
+    if (structured) return structured;
+    const challenges = numberedPassages(idea.具体挑战);
+    if (challenges.size > 0) {
+      const methods = numberedPassages(idea.创新性, true);
+      const differences = numberedPassages(idea.已有工作的边界, true);
+      return Array.from(challenges, ([id, challenge]) => {
+        const method = methods.get(id) || "";
+        return {
+          挑战: firstSentence(challenge) || "原报告未明确这项挑战",
+          创新点: firstSentence(method) || "原报告未标明此项对应的具体做法",
+          与现有研究的区别: explicitDifference(method, differences.get(id)),
+        };
+      });
+    }
+    return [
+      {
+        挑战: firstSentence(idea.具体挑战) || "原报告未明确具体挑战",
+        创新点: firstSentence(idea.创新性) || idea.标题,
+        与现有研究的区别: explicitDifference(idea.创新性, idea.已有工作的边界),
+      },
+    ];
+  }
   function validateIdea(x, allowed, previous) {
     const out = {};
     for (const k of ideaFields) {
@@ -451,6 +545,19 @@
     if (!out.证据.length) throw Error("需要提供真实的所选论文编号");
     if (previous.some((p) => p.标题 === out.标题 || p.创新性 === out.创新性))
       throw Error("该创新点和已生成方案重复");
+    const points = structuredPoints(x.对应项);
+    if (points) {
+      const references = points.flatMap(
+        (point) =>
+          Object.values(point)
+            .join(" ")
+            .match(/\bP[1-9]\d*\b/g) || [],
+      );
+      if (references.every((ref) => allowed.has(ref))) {
+        out.对应项 = points;
+        out.证据 = [...new Set([...out.证据, ...references])];
+      }
+    }
     return out;
   }
   async function ideas(j, comparison, signal) {
@@ -465,7 +572,9 @@
         "展开挑战为何困难、已有方案卡在哪里、你的具体增量是什么。写出控制变量、基线、指标和失败判据。" +
         "根据选中摘要限定创新性。返回 JSON，字符串字段：" +
         ideaFields.join("、") +
-        "；证据字段为论文编号数组。\n" +
+        "；证据字段为论文编号数组。" +
+        pointInstructions +
+        "\n" +
         JSON.stringify({
           方向: j.focus,
           材料: comparison,
@@ -474,7 +583,7 @@
       const validate = (x) => validateIdea(x, allowed, j.ideas);
       let v;
       try {
-        v = await jsonStep(prompt, 3000, signal, validate);
+        v = await jsonStep(prompt, 4000, signal, validate);
       } catch (e) {
         if (e instanceof Connection) throw e;
         const answer = clean(
@@ -482,8 +591,9 @@
             await chat(
               prompt +
                 "\n如 JSON 格式不可用，每个字段单独一行，使用下列字段名和中文冒号：" +
-                [...ideaFields, "证据"].join("、"),
-              3000,
+                [...ideaFields, "证据", "对应项"].join("、") +
+                "。对应项单独一行填写 JSON 数组。",
+              4000,
               signal,
             )
           ).content,
@@ -497,25 +607,43 @@
             .replace(/\*\*/g, "");
           const cut = text.search(/[：:]/),
             key = cut < 0 ? "" : text.slice(0, cut).trim();
-          if ([...ideaFields, "证据"].includes(key)) {
+          if ([...ideaFields, "证据", "对应项"].includes(key)) {
             current = key;
             record[current] = text.slice(cut + 1).trim();
           } else if (current) record[current] += " " + text;
         }
         record.证据 = String(record.证据 || "").match(/P[1-9]\d*/g) || [];
+        try {
+          record.对应项 = JSON.parse(record.对应项 || "null");
+        } catch {
+          record.对应项 = null;
+        }
         v = validate(record);
       }
       try {
-        v = await jsonStep(
-          "作为科学复核者，对照摘要纠正不受支撑的结论、归属错误、模糊对照和不可证伪描述。保留完整 JSON 字段和证据数组。\n" +
+        const reviewed = await jsonStep(
+          "作为科学复核者，对照摘要纠正不受支撑的结论、归属错误、模糊对照和不可证伪描述。逐组核对挑战、做法与区别是否确实对应，保留有依据的小项和完整报告字段。" +
+            pointInstructions +
+            "\n" +
             JSON.stringify({ 候选: v, 已读材料: comparison }),
-          3000,
+          4000,
           signal,
           validate,
         );
+        // A reviewer can omit the overview. Reuse it only when its research claims are unchanged.
+        if (
+          !reviewed.对应项 &&
+          v.对应项 &&
+          ["具体挑战", "创新性", "已有工作的边界", "实现路线"].every((k) => reviewed[k] === v[k])
+        ) {
+          reviewed.对应项 = v.对应项;
+          reviewed.证据 = [...new Set([...reviewed.证据, ...v.证据])];
+        }
+        v = reviewed;
       } catch (e) {
         if (e instanceof Connection) throw e;
       }
+      v.对应项 = reportPoints(v);
       j.ideas.push(v);
       await save(j);
     }
@@ -668,6 +796,14 @@
       db.request(tx.objectStore("cards").getAll(IDBKeyRange.bound([id, first], [id, first + count - 1]))),
     );
   }
+  function tableCell(value) {
+    return String(value)
+      .replace(/\\/g, "\\\\")
+      .replace(/\|/g, "\\|")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\r?\n/g, " ");
+  }
   async function download(j) {
     if (j.ideas?.length !== 3 || j.status !== "done") throw new Error("报告尚未完成");
     const parts = [
@@ -683,8 +819,28 @@
         j.missing +
         " 篇。\n\n依据为本次勾选论文的摘要。创新性为比较后的假设，有待实验和进一步查新。\n",
     ];
+    const groups = j.ideas.map(reportPoints);
+    parts.push(
+      "\n## 研究记录\n\n| 编号 | 挑战 | 创新点具体是什么 | 与现有研究的区别 |\n| --- | --- | --- | --- |\n",
+    );
+    groups.forEach((points, i) =>
+      points.forEach((point, n) => {
+        const label = n === 0 ? "创新点 " + (i + 1) : "";
+        parts.push(
+          "| " +
+            [label, ...pointFields.map((k) => n + 1 + ". " + tableCell(point[k]))].join(" | ") +
+            " |\n",
+        );
+      }),
+    );
     for (const [i, v] of j.ideas.entries()) {
-      parts.push("\n## " + (i + 1) + ". " + v.标题 + "\n");
+      parts.push("\n## 创新点 " + (i + 1) + " · " + v.标题 + "\n");
+      groups[i].forEach((point, n) => {
+        parts.push("\n### 创新点 " + (i + 1) + " · 第 " + (n + 1) + " 项\n");
+        for (const k of pointFields) parts.push("\n**" + k + "**　" + point[k] + "\n");
+        if (point.说明) parts.push("\n" + point.说明 + "\n");
+      });
+      parts.push("\n### 研究设计\n");
       for (const k of ideaFields.slice(1)) parts.push("\n**" + k + "**　" + v[k] + "\n");
       parts.push("\n证据 " + v.证据.join("、") + "\n");
     }
@@ -747,6 +903,8 @@
     download,
     fields,
     ideaFields,
+    pointFields,
+    reportPoints,
     defaultModel,
     isRunning: () => executing,
     configured: () => Boolean(credentials),

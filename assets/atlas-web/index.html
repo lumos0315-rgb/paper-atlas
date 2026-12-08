@@ -20,7 +20,6 @@
     <script defer src="./selection.js"></script>
     <script defer src="./abstracts.js"></script>
     <script defer src="./study.js"></script>
-    <script defer src="./legacy-study.js"></script>
     <script defer src="./ideas.js"></script>
   </head>
   <body>
@@ -141,6 +140,7 @@
         ></label>
         <button class="action search-submit" type="submit">检索论文</button>
       </form>
+      <template id="paper-pick-hint">在主题地图中逐层点击词云，勾选想研究的论文，再交给 Qwen 寻找创新点。</template>
       <section id="ideas-panel" class="panel ideas-panel" role="tabpanel" aria-labelledby="idea-tab" hidden></section>
       <div id="content" aria-busy="true">
         <div class="status-view" role="status"><span class="spinner"></span>正在加载主题地图…</div>

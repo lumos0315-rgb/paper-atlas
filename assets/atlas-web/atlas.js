@@ -102,6 +102,12 @@
       page,
     };
   }
+  function paperPickerRoute(route) {
+    const last = state.lastMap;
+    return last && last.venue === route.venue && last.year === route.year && last.sourceType === route.sourceType
+      ? last
+      : mapRoute("root", route);
+  }
   function contextTitle(scope) {
     const year = String(scope?.year ?? "") === "0" ? "年份待核" : scope?.year;
     const parts = [scope?.venue || ({conference:"会议",journal:"期刊",other:"其他来源"}[scope?.sourceType]), year].filter(Boolean);
@@ -214,12 +220,7 @@
     $("#search-nav").toggleAttribute("aria-current", search);
     if (!search) $("#browse-nav").setAttribute("aria-current", "page");
     else $("#search-nav").setAttribute("aria-current", "page");
-    const last = state.lastMap;
-    const mapTarget =
-      last && last.venue === route.venue && last.year === route.year && last.sourceType === route.sourceType
-        ? last
-        : mapRoute("root", route);
-    $("#browse-nav").href = href(mapTarget);
+    $("#browse-nav").href = href(paperPickerRoute(route));
     $("#search-nav").href = href({ ...route, view: "search", node: "root", page: 1 });
     document.title = (search ? "研究方向检索" : name + "研究主题") + " · Paper Atlas";
   }
@@ -362,9 +363,9 @@
       (sourceDefinition ? '<p class="archive-definition">' + esc(sourceDefinition) + "</p>" : "") +
       '<div class="workspace"><section class="panel map-panel" aria-labelledby="cloud-title"><div class="panel-head"><div class="panel-head-left">' +
       icon("cloud") +
-      '<div class="branch-heading"><h2 id="cloud-title">' +
+      '<div class="branch-heading"><div class="cloud-title-line"><h2 id="cloud-title">' +
       esc(subTitle) +
-      '</h2>' +
+      '</h2><span class="selection-hint">' + esc($("#paper-pick-hint").content.textContent) + '</span></div>' +
       (node.id !== "root" ? '<p class="branch-metrics">本类 ' + count(total) + ' 篇，占' +
         esc(contextTitle(route)) + '的 ' + esc(shareText(total, data.total)) + '</p>' : "") +
       '</div></div><div class="panel-actions"><button class="action ghost" type="button" id="png">' +
@@ -373,7 +374,7 @@
       '<div id="board" class="board"><i aria-hidden="true" class="registration reg-tl"></i><i aria-hidden="true" class="registration reg-tr"></i><i aria-hidden="true" class="registration reg-bl"></i><i aria-hidden="true" class="registration reg-br"></i></div>' +
       '<div class="cloud-foot"><span class="legend-note">' +
       icon("focus") +
-      '点击分类查看下一级或论文，字号表示篇数</span><div id="cloud-page" class="cloud-page" hidden><button type="button" class="page-btn" data-page-by="-1" aria-label="上一页词云">' +
+      '字号表示该分类的论文篇数</span><div id="cloud-page" class="cloud-page" hidden><button type="button" class="page-btn" data-page-by="-1" aria-label="上一页词云">' +
       icon("left") +
       '</button><span data-position></span><button type="button" class="page-btn" data-page-by="1" aria-label="下一页词云">' +
       icon("right") +
@@ -647,7 +648,7 @@
       exportHref(route, node.id, "papers") +
       '">' +
       icon("download") +
-      "逐篇 CSV</a></div>" +
+      '逐篇 CSV</a></div><p class="selection-hint list-pick-hint">勾选论文后，前往「方向检索 → 找创新点」开始分析。</p>' +
       (rows.length
         ? '<ol class="list-papers">' + rows.map((p) => paperItem(p, route)).join("") + "</ol>"
         : empty("当前页没有论文", "可以切换范围或返回上一页。")) +
@@ -759,7 +760,7 @@
     const total=Number(data.node.count)||0;
     const existing=content.querySelector(".papers-panel");
     const bar=document.createElement("div");
-    if(existing) existing.querySelector(".section-head").after(bar);
+    if(existing) existing.querySelector(".list-pick-hint").after(bar);
     else {
       const panel=document.createElement("section");panel.className="panel directory-papers";
       const detail=document.createElement("details");
@@ -865,7 +866,7 @@
     }
   }
   function handleRouteClick(event) {
-    const a = event.target.closest("a[data-route],#browse-nav,#search-nav,#brand");
+    const a = event.target.closest("a[data-route],#browse-nav,#search-nav,#choose-papers,#brand");
     if (
       !a ||
       event.button !== 0 ||
@@ -876,7 +877,7 @@
     )
       return;
     event.preventDefault();
-    const target = parseRoute(a.href);
+    const target = a.id === "choose-papers" ? paperPickerRoute(parseRoute()) : parseRoute(a.href);
     navigate(target, { focus: a.id === "search-nav" && !target.q });
   }
   $("#venue-kind").addEventListener("change",()=>setVenues(yearSelect.value,venueSelect.value));

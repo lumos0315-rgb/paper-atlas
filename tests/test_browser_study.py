@@ -148,7 +148,7 @@ def check_paper_picker(page, origin):
         "document.querySelector('#choose-papers') && !document.querySelector('#ideas-panel').hidden && !!document.querySelector('#content[aria-busy=false]')"
     )
     assert page.js(
-        "document.querySelector('#study-task').hidden && !document.querySelector('#study-history')"
+        "document.querySelector('#study-task').hidden && !document.querySelector('#study-history').open"
     )
     assert page.js("AtlasSelection.size()") == 0
     hint = page.js("document.querySelector('#study-pick-hint').textContent")
@@ -196,10 +196,45 @@ def check_paper_picker(page, origin):
     )
 
 
+def check_abstract_sources(page):
+    actual = page.js("""(async()=>{
+      const code=await (await fetch("./abstracts.js")).text();
+      const env={}, paths=[], title="Two robotic grasping methods", text="The authors compare two grasping mechanisms using a controlled experiment.";
+      const traced=async(input,opts)=>{
+        const u=new URL(input); paths.push(u.href);
+        if(opts.credentials!=="omit" || opts.headers?.Authorization || /[.]pdf$/i.test(u.pathname)) throw Error("unexpected request");
+        if(u.hostname==="proceedings.mlr.press") return new Response('<html><head><meta name="citation_title" content="Abstract page"></head><body><div class="abstract-content"><p id="abstractText">'+text+'</p><button>Show more</button></div></body></html>',{headers:{"content-type":"text/html"}});
+        let body={},status=200;
+        if(u.pathname.endsWith("orals-posters.json")) body={results:[{id:11,name:title},{id:12,name:"Another experiment"}]};
+        else if(u.pathname.endsWith("-abstracts.json")) body={"11":text,"12":text+" Second."};
+        else if(u.hostname==="api.crossref.org" && u.searchParams.get("query.bibliographic")==="Exact title with DOI")
+          body={message:{items:[{title:["Exact title with DOI"],DOI:"10.1234/discovered"}]}};
+        else if(u.hostname==="api.openalex.org" && u.pathname.endsWith("/10.1234/discovered"))
+          body={doi:"https://doi.org/10.1234/discovered",abstract_inverted_index:{An:[0],author:[1],summary:[2],records:[3],this:[4],experiment:[5]}};
+        else if(u.hostname==="api.openaire.eu") body={results:[{type:"publication",mainTitle:"Unverified item",descriptions:["zbMATH Open Web Interface contents unavailable due to conflicting licenses."]}]};
+        else if(u.hostname==="api.datacite.org") body={data:[{id:"10.5432/dataset",attributes:{types:{resourceTypeGeneral:"Dataset"},titles:[{title:"Unverified item"}],descriptions:[{descriptionType:"Abstract",description:"Research data associated with a different scholarly output."}]}}]};
+        else status=404;
+        return new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
+      };
+      new Function("window","fetch",code)(env,traced);
+      const read=env.AtlasAbstracts.read;
+      const conference={title,year:2026,venue:"ECCV",url:"https://eccv.ecva.net/virtual/2026/poster/11"};
+      const one=await read(conference), two=await read({...conference,title:"Another experiment",url:conference.url.replace("11","12")});
+      const discovered=await read({title:"Exact title with DOI",year:2023,url:"https://example.org/paper"});
+      const invalid=await read({...conference,title:"Unverified item"}).then(()=>false,()=>true);
+      const rendered=await read({title:"Abstract page",year:2021,venue:"AISTATS",url:"https://proceedings.mlr.press/v100/example21.html"});
+      return [one.text,two.text,rendered.text,paths.filter(p=>p.endsWith("-abstracts.json")).length,discovered.provider,invalid];
+    })()""")
+    assert actual[0].startswith("The authors compare")
+    assert actual[1] == actual[0] + " Second."
+    assert actual[2] == actual[0]
+    assert actual[3:] == [1, "OpenAlex 摘要", True]
+
+
 def check_comparison(page):
     rows = page.js("""[...document.querySelector('.comparison-table').tBodies].map(b=>({
       label:b.querySelector('th').textContent, span:b.querySelector('th').rowSpan,
-      items:[...b.rows].map(r=>[...r.querySelectorAll('.comparison-copy')].map(c=>[c.firstChild.textContent,c.lastChild.textContent]))
+      items:[...b.rows].map(r=>[...r.querySelectorAll('.comparison-copy')].map(c=>[c.querySelector('.point-index')?.textContent || '',c.lastChild.textContent]))
     }))""")
     assert [r["span"] for r in rows] == [1, 3, 2]
     for index, group in enumerate(rows, 1):
@@ -209,7 +244,9 @@ def check_comparison(page):
         for n, (cells, point) in enumerate(
             zip(group["items"], expected, strict=True), 1
         ):
-            assert [number for number, _ in cells] == [f"{n}."] * 3
+            assert [number for number, _ in cells] == (
+                [f"{n}."] if len(expected) > 1 else [""]
+            ) * 3
             assert [value for _, value in cells] == [
                 point["挑战"],
                 point["创新点"],
@@ -361,7 +398,9 @@ class Model(http.server.BaseHTTPRequestHandler):
             }
         else:
             if "作为科学复核者" in text:
-                result = json.loads(text.split("\n", 1)[1])["候选"]
+                result = json.JSONDecoder().raw_decode(text.split("\n", 1)[1])[0][
+                    "候选"
+                ]
                 if result["标题"] in ("研究方案2", "研究方案4"):
                     result.pop("对应项", None)
             else:
@@ -466,6 +505,7 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "!!document.querySelector('.cloud-link') && !!document.querySelector('.pick-bar input')"
             )
+            check_abstract_sources(page)
             check_paper_picker(page, origin)
             assert page.js("document.querySelector('#idea-modes').hidden")
             page.click(".pick-bar input")
@@ -494,6 +534,11 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
                     + ";document.querySelector('#model-key').value='browser-test-only'"
                 )
 
+            submitted = page.js("AtlasSelection.ids()")
+            extra = page.js(
+                "AtlasSelection.get('ids',{}).then(ids=>ids.find(x=>!AtlasSelection.has(x)))"
+            )
+            assert extra
             config()
             page.click("#study-start")
             page.wait(
@@ -530,6 +575,8 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
                 "!!window.AtlasStudy && !document.querySelector('#ideas-panel').hidden"
             )
             assert page.js("document.querySelector('#model-key').value") == ""
+            # A paper picked after the freeze belongs to the next run.
+            page.js("AtlasSelection.select(" + json.dumps([extra]) + ",true)")
             Model.block_draft = 0
             Model.fail = False
             config()
@@ -541,6 +588,8 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             assert sum(k == "compare" for k, _ in Model.calls) == 1
             assert [v for k, v in Model.calls if k == "draft"] == [1, 2, 3]
             page.wait("document.querySelectorAll('.idea-result').length===3")
+            page.wait("AtlasSelection.size()===1")
+            assert page.js("AtlasSelection.ids()") == [extra]
             check_comparison(page)
             page.click("#study-download")
             for _ in range(100):
@@ -564,13 +613,17 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
                     delta = point["与现有研究的区别"] or "所选论文未提供明确对照"
                     label = "创新点 " + str(idx) if n == 1 else ""
                     cells = [
-                        f"{n}. " + text.replace("|", "\\|")
+                        (f"{n}. " if len(point_examples(idx)) > 1 else "")
+                        + text.replace("|", "\\|")
                         for text in (point["挑战"], point["创新点"], delta)
                     ]
                     assert "| " + " | ".join([label, *cells]) + " |" in report
-                    section = report.split(f"### 创新点 {idx} · 第 {n} 项\n", 1)[
-                        1
-                    ].split("\n### ", 1)[0]
+                    section = report.split(
+                        f"### 创新点 {idx} · 第 {n} 项\n"
+                        if len(point_examples(idx)) > 1
+                        else "### 方案说明\n",
+                        1,
+                    )[1].split("\n### ", 1)[0]
                     assert all(
                         value in section
                         for value in (
@@ -586,6 +639,26 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             )
             assert all(v is None for v in Model.source_headers)
             before_legacy = list(Model.calls)
+            page.click("#study-history > summary")
+            page.wait("!!document.querySelector('#study-history .history-entry')")
+            page.click("#study-history .history-entry > summary")
+            page.wait(
+                "document.querySelectorAll('#study-history .idea-result').length===3"
+            )
+            assert (
+                page.js(
+                    "document.querySelectorAll('#study-history .study-card').length"
+                )
+                == 2
+            )
+            assert page.js(
+                "!!document.querySelector('#study-history button[aria-controls^=history-]')"
+            )
+            page.click("#study-history .history-entry button[aria-controls]")
+            assert page.js("document.activeElement.id.startsWith('history-')")
+            page.click("#study-history > summary")
+            page.wait("!document.querySelector('#study-history .history-entry')")
+
             old_reports = [
                 {
                     "具体挑战": "遮挡容易导致误差。还有其他原因。",
@@ -633,12 +706,20 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             assert page.js("document.querySelector('#model-key').value") == ""
             config()
             previous = page.js("AtlasStudy.current().then(x=>x.id)")
+            page.js("AtlasSelection.select(" + json.dumps([extra]) + ",false)")
+            page.js("AtlasSelection.select(" + json.dumps(submitted) + ",true)")
+
             Model.offline_models = True
+            page.wait("!document.querySelector('#study-start').disabled")
             page.click("#study-start")
             page.wait(
                 "document.querySelector('#study-notice').textContent.includes('503')"
             )
-            assert page.js("AtlasStudy.current().then(x=>x.id)") == previous
+            failed_id = page.js("AtlasStudy.current().then(x=>x.id)")
+            assert failed_id != previous
+            assert page.js("AtlasSelection.size()") == 2
+            page.click("#study-archive")
+            page.wait("AtlasStudy.current().then(x=>!x)")
             Model.offline_models = False
 
             other_id = page.command(
@@ -657,8 +738,49 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "document.querySelector('#study-notice').textContent.includes('另一个标签页')"
             )
-            assert page.js("AtlasStudy.current().then(x=>x.id)") == previous
+            assert page.js("AtlasStudy.current()") is None
             other.js("releaseTestLock()")
+            # Hold an actual browser request at the model boundary; stopping must abort it
+            # across tabs, survive online events and release the lock for explicit resume.
+            page.js("""window.savedFetch = window.fetch;
+                window.blocks = 0; window.aborts = 0;
+                window.fetch = (input,opts) => {
+                  if (String(input).endsWith('/chat/completions')) {
+                    window.blocks++;
+                    return new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>{
+                      window.aborts++;reject(new DOMException('aborted','AbortError'));
+                    },{once:true}));
+                  }
+                  return savedFetch(input,opts);
+                }""")
+            page.click("#study-start")
+            page.wait("window.blocks===1")
+            other.wait("!document.querySelector('#study-stop').hidden")
+            other.click("#study-stop")
+            page.wait(
+                "AtlasStudy.current().then(j=>j?.status==='stopped' && !AtlasStudy.isRunning() && window.aborts===1)"
+            )
+            stopped = page.js("AtlasStudy.current().then(j=>j.id)")
+            page.js("window.dispatchEvent(new Event('online'))")
+            assert page.js("AtlasStudy.current().then(j=>[j.status,blocks])") == [
+                "stopped",
+                1,
+            ]
+            page.wait("!document.querySelector('#study-resume').hidden")
+            page.click("#study-resume")
+            page.wait("window.blocks===2")
+            other.wait("!document.querySelector('#study-archive').hidden")
+            other.click("#study-archive")
+            page.wait(
+                "AtlasStudy.current().then(j=>!j && window.aborts===2 && !AtlasStudy.isRunning())"
+            )
+            assert page.js(
+                "AtlasSelection.read('runs',"
+                + json.dumps(stopped)
+                + ").then(j=>[j.status,j.cursor])"
+            ) == ["archived", 0]
+            assert set(page.js("AtlasSelection.ids()")) == set(submitted)
+            page.js("window.fetch=window.savedFetch")
             page.command("Target.closeTarget", targetId=other_id)
             Model.no_abstract = True
             Model.block_after = 0

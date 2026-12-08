@@ -26,7 +26,7 @@
   const noComparison = "所选论文未提供明确对照";
   const pointInstructions =
     '另给出“对应项”数组，每个元素为 {"挑战":"具体困难","创新点":"针对这一困难的具体做法","与现有研究的区别":"所选论文原来的做法，以及本方案改变了什么","说明":"对这一项的详细解释与摘要依据"}。' +
-    "一项只围绕同一个问题。每个梗概字段用一到两句，说明可展开；有几组有依据的对应关系就给几组。按阅读顺序排列，不手写编号。" +
+    "一项只围绕同一个问题。每个梗概字段用一到两句，说明可展开；同一创新点优先提出 2 到 3 组可分别验证的挑战、做法、对照，每组指向一个不同的困难或失效条件。不要把同一句话拆开凑数；证据只支持一组时保留一组。按阅读顺序排列，不手写编号。" +
     "对照必须来自所选论文，能定位时在文字中引用 P 编号。依据不足时，区别填写“" +
     noComparison +
     "”。";
@@ -36,6 +36,7 @@
   let credentials = null,
     controller = null,
     executing = false,
+    executingId = "",
     reopening = false,
     reconnectTimer = 0,
     retryCount = 0;
@@ -218,21 +219,21 @@
     const id = await db.read("settings", "active");
     return id ? db.read("runs", id) : null;
   };
-  async function save(j) {
+  class Interrupted extends Error {}
+  async function checkpoint(j, stores, write) {
     j.updated = Date.now();
-    await db.put("runs", j.id, j);
-    db.notify();
-  }
-  async function commit(j, store, key, value) {
-    j.updated = Date.now();
-    await db.transaction(["runs", store], "readwrite", async (tx) => {
-      await Promise.all([
-        db.request(tx.objectStore("runs").put(j, j.id)),
-        db.request(tx.objectStore(store).put(value, key)),
-      ]);
+    await db.transaction(["runs", ...stores], "readwrite", async (tx) => {
+      const runs = tx.objectStore("runs");
+      const saved = await db.request(runs.get(j.id));
+      if (!saved || ["stopped", "archived", "done"].includes(saved.status)) throw new Interrupted();
+      if (write) await write(tx);
+      await db.request(runs.put(j, j.id));
     });
     db.notify();
   }
+  const save = (j) => checkpoint(j, []);
+  const commit = (j, store, key, value) =>
+    checkpoint(j, [store], (tx) => db.request(tx.objectStore(store).put(value, key)));
   const nonempty = (v) => typeof v === "string" && v.trim().length > 0;
   const safeText = (v, n = 1000) => (nonempty(v) ? v.trim().slice(0, n) : "摘要未说明");
   function extractCard(p, src, x) {
@@ -358,7 +359,7 @@
     while (j.cursor < ids.length) {
       const first = j.cursor,
         stop = Math.min(first + fanout, ids.length);
-      const refs = await db.get("refs", { ids: ids.slice(first, stop), dataRoot: j.dataRoot });
+      const refs = await db.get("refs", { ids: ids.slice(first, stop), dataRoot: j.dataRoot }, signal);
       const byId = new Map(refs.map((p) => [p.id, p]));
       const intent = await openBatch(refs, signal);
       for (let i = first; i < stop; i++) {
@@ -461,7 +462,8 @@
     for (const row of input) {
       const challenge = pointText(row?.挑战),
         method = pointText(row?.创新点);
-      if (!challenge || !method) return null;
+      if (!challenge || !method || points.some((p) => p.挑战 === challenge || p.创新点 === method))
+        continue;
       const point = {
         挑战: challenge,
         创新点: method,
@@ -470,7 +472,7 @@
       if (nonempty(row.说明)) point.说明 = row.说明.trim();
       points.push(point);
     }
-    return points;
+    return points.length ? points : null;
   }
   function sentences(text) {
     return String(text || "")
@@ -545,18 +547,20 @@
     if (!out.证据.length) throw Error("需要提供真实的所选论文编号");
     if (previous.some((p) => p.标题 === out.标题 || p.创新性 === out.创新性))
       throw Error("该创新点和已生成方案重复");
-    const points = structuredPoints(x.对应项);
-    if (points) {
-      const references = points.flatMap(
-        (point) =>
-          Object.values(point)
-            .join(" ")
-            .match(/\bP[1-9]\d*\b/g) || [],
-      );
-      if (references.every((ref) => allowed.has(ref))) {
-        out.对应项 = points;
-        out.证据 = [...new Set([...out.证据, ...references])];
-      }
+    const refs = (text) => String(text || "").match(/(?<![A-Za-z0-9])P[1-9]\d*(?![A-Za-z0-9])/g) || [];
+    const supported = (text) => refs(text).every((id) => allowed.has(id));
+    const points = (structuredPoints(x.对应项) || [])
+      .filter((point) => supported(point.挑战) && supported(point.创新点))
+      .slice(0, 3);
+    for (const point of points) {
+      if (!supported(point.与现有研究的区别)) point.与现有研究的区别 = noComparison;
+      if (!supported(point.说明)) delete point.说明;
+    }
+    if (points.length) {
+      out.对应项 = points;
+      out.证据 = [
+        ...new Set([...out.证据, ...points.flatMap((point) => refs(Object.values(point).join(" ")))]),
+      ];
     }
     return out;
   }
@@ -622,13 +626,23 @@
       }
       try {
         const reviewed = await jsonStep(
-          "作为科学复核者，对照摘要纠正不受支撑的结论、归属错误、模糊对照和不可证伪描述。逐组核对挑战、做法与区别是否确实对应，保留有依据的小项和完整报告字段。" +
+          "作为科学复核者，对照摘要纠正不受支撑的结论、归属错误、模糊对照和不可证伪描述。逐组核对挑战、做法与区别是否确实对应。若候选只有一组，检查已读摘要是否支持另一个可单独检验的困难、相应做法及对照；若支持，请补齐为两到三组，若不支持则保留一组。保持完整报告字段。" +
             pointInstructions +
+            (allowed.size > 1
+              ? "若只能保留一组，请在字符串字段“单项依据”中说明为何这些摘要只支持该组。"
+              : "") +
             "\n" +
             JSON.stringify({ 候选: v, 已读材料: comparison }),
           4000,
           signal,
-          validate,
+          (record) => {
+            const checked = validate(record);
+            if (allowed.size > 1 && checked.对应项?.length === 1 && !nonempty(record.单项依据))
+              throw Error(
+                "请重新对照已读摘要补充第二个独立困难、做法及依据，或填写只保留一组的具体依据。",
+              );
+            return checked;
+          },
         );
         // A reviewer can omit the overview. Reuse it only when its research claims are unchanged.
         if (
@@ -648,10 +662,13 @@
       await save(j);
     }
   }
-  function connectLater() {
+  function connectLater(id) {
     clearTimeout(reconnectTimer);
     if (credentials && retryCount < 3 && navigator.onLine)
-      reconnectTimer = setTimeout(() => resume().catch(() => {}), [3500, 10000, 25000][retryCount++]);
+      reconnectTimer = setTimeout(
+        () => resume(true, id).catch(() => {}),
+        [3500, 10000, 25000][retryCount++],
+      );
   }
   async function locked(work) {
     if (executing) throw new Error("本页已有任务在运行");
@@ -665,6 +682,7 @@
       } finally {
         executing = false;
         controller = null;
+        executingId = "";
         db.notify();
       }
     });
@@ -690,12 +708,19 @@
       j.status = "done";
       j.stage = "三条创新点和报告已就绪";
       retryCount = 0;
-      await save(j);
+      await checkpoint(j, ["picked"], (tx) => db.updatePicked(tx, ids, false));
+      await db.refreshPicked();
     } catch (e) {
+      if (e instanceof Interrupted || signal.aborted) return;
       j.status = e.kind === "key" ? "needs_key" : "paused";
       j.stage = e.message + "。已保存上一步进度";
-      await save(j);
-      if (e instanceof Connection && e.kind !== "key" && !signal.aborted) connectLater();
+      try {
+        await save(j);
+      } catch (error) {
+        if (error instanceof Interrupted) return;
+        throw error;
+      }
+      if (e instanceof Connection && e.kind !== "key" && !signal.aborted) connectLater(j.id);
     }
   }
   async function start(focus) {
@@ -707,12 +732,11 @@
       const previous = await current();
       if (previous && !["done", "archived"].includes(previous.status))
         throw new Error("有一项未完成研究，请先续跑或归档");
-      await test(signal);
       retryCount = 0;
       const j = {
         id: crypto.randomUUID(),
         status: "running",
-        stage: "已冻结勾选名单",
+        stage: "正在连接模型",
         cursor: 0,
         read: 0,
         missing: 0,
@@ -731,27 +755,57 @@
           db.request(tx.objectStore("lists").put(ids, j.id)),
         ]),
       );
+      executingId = j.id;
       db.notify();
-      return drive(j, signal);
+      return connectAndDrive(j, signal);
     });
   }
-  async function resume() {
+  async function connectAndDrive(j, signal) {
+    try {
+      await test(signal);
+    } catch (e) {
+      if (signal.aborted) return;
+      j.status = e.kind === "key" ? "needs_key" : "paused";
+      j.stage = e.message;
+      try {
+        await save(j);
+      } catch (error) {
+        if (error instanceof Interrupted) return;
+        throw error;
+      }
+      if (e.kind === "connection") connectLater(j.id);
+      throw e;
+    }
+    return drive(j, signal);
+  }
+  async function resume(automatic = false, expectedId) {
     return locked(async (signal) => {
       const j = await current();
-      if (!j || ["done", "archived"].includes(j.status)) return;
+      if (
+        !j ||
+        (expectedId && j.id !== expectedId) ||
+        ["done", "archived", "needs_abstract"].includes(j.status) ||
+        (automatic && j.status === "stopped")
+      )
+        return;
       if (!credentials) throw new Error("重新输入 API Key 即可续跑");
       if (j.base !== credentials.base || j.model !== credentials.model)
         throw new Error("续跑需使用这项任务保存的模型地址和模型 ID");
-      try {
-        await test(signal);
-      } catch (e) {
-        j.status = e.kind === "key" ? "needs_key" : "paused";
-        j.stage = e.message;
-        await save(j);
-        if (e.kind === "connection") connectLater();
-        throw e;
+      executingId = j.id;
+      if (j.status === "stopped") {
+        const resumed = await db.transaction(["runs"], "readwrite", async (tx) => {
+          const runs = tx.objectStore("runs"),
+            latest = await db.request(runs.get(j.id));
+          if (latest?.status !== "stopped") return false;
+          j.status = "running";
+          j.stage = "正在重新连接模型";
+          await db.request(runs.put(j, j.id));
+          return true;
+        });
+        if (!resumed) return;
+        db.notify();
       }
-      return drive(j, signal);
+      return connectAndDrive(j, signal);
     });
   }
   async function retryMissing(id, index, text, source) {
@@ -767,7 +821,7 @@
           provider: "用户从来源补充的摘要",
         });
       }
-      await db.transaction(["cards", "runs"], "readwrite", async (tx) => {
+      await checkpoint(j, ["cards"], async (tx) => {
         const cards = tx.objectStore("cards");
         await db.request(cards.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])));
         j.cursor = 0;
@@ -775,22 +829,36 @@
         j.missing = 0;
         j.status = "paused";
         j.stage = "待重新读取摘要";
-        await db.request(tx.objectStore("runs").put(j, id));
       });
-      db.notify();
     });
   }
-  async function archive() {
-    return locked(async () => {
-      const j = await current();
-      if (j) {
-        j.status = "archived";
-        await save(j);
-        await db.put("settings", "active", "");
-        db.notify();
+  async function interrupt(exit, expectedId) {
+    const id = await db.transaction(["settings", "runs"], "readwrite", async (tx) => {
+      const settings = tx.objectStore("settings"),
+        runs = tx.objectStore("runs");
+      const active = await db.request(settings.get("active"));
+      if (!active || (expectedId && active !== expectedId)) return "";
+      const j = await db.request(runs.get(active));
+      if (!j) return "";
+      if (exit) await db.request(settings.delete("active"));
+      if (j.status !== "done") {
+        j.status = exit ? "archived" : "stopped";
+        j.stage = exit
+          ? "已退出本次研究，已完成的材料保存在历史记录中"
+          : "已停止，进度已保存，可从上一步继续";
+        j.updated = Date.now();
+        await db.request(runs.put(j, j.id));
       }
+      return j.id;
     });
+    if (id) db.notifyControl(id);
   }
+  const stop = (id) => interrupt(false, id);
+  const archive = (id) => interrupt(true, id);
+  window.addEventListener("atlas-study-control", (e) => {
+    if (executingId === e.detail) controller?.abort();
+    clearTimeout(reconnectTimer);
+  });
   async function readCards(id, first, count) {
     return db.transaction(["cards"], "readonly", (tx) =>
       db.request(tx.objectStore("cards").getAll(IDBKeyRange.bound([id, first], [id, first + count - 1]))),
@@ -828,7 +896,10 @@
         const label = n === 0 ? "创新点 " + (i + 1) : "";
         parts.push(
           "| " +
-            [label, ...pointFields.map((k) => n + 1 + ". " + tableCell(point[k]))].join(" | ") +
+            [
+              label,
+              ...pointFields.map((k) => (points.length > 1 ? n + 1 + ". " : "") + tableCell(point[k])),
+            ].join(" | ") +
             " |\n",
         );
       }),
@@ -836,7 +907,11 @@
     for (const [i, v] of j.ideas.entries()) {
       parts.push("\n## 创新点 " + (i + 1) + " · " + v.标题 + "\n");
       groups[i].forEach((point, n) => {
-        parts.push("\n### 创新点 " + (i + 1) + " · 第 " + (n + 1) + " 项\n");
+        parts.push(
+          groups[i].length > 1
+            ? "\n### 创新点 " + (i + 1) + " · 第 " + (n + 1) + " 项\n"
+            : "\n### 方案说明\n",
+        );
         for (const k of pointFields) parts.push("\n**" + k + "**　" + point[k] + "\n");
         if (point.说明) parts.push("\n" + point.说明 + "\n");
       });
@@ -874,7 +949,7 @@
     reopening = true;
     try {
       const j = await current();
-      if (j?.status === "paused" || j?.status === "running") await resume();
+      if (j?.status === "paused" || j?.status === "running") await resume(true, j.id);
     } catch {
     } finally {
       reopening = false;
@@ -898,6 +973,7 @@
     resume,
     current,
     archive,
+    stop,
     readCards,
     retryMissing,
     download,

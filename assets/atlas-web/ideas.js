@@ -16,7 +16,8 @@
     '<label>模型 ID<input id="model-name" required></label></div><button type="submit" class="action ghost">测试连接</button> <span id="connection-note" role="status"></span></form>' +
     '<label class="idea-field">研究方向（可选）<input id="study-focus" maxlength="300" placeholder="可进一步限定想比较的问题"></label>' +
     '<div class="study-actions"><button id="study-start" type="button" class="action primary">从所选论文开始</button><button id="study-resume" type="button" class="action primary" hidden>从上一步继续</button>' +
-    '<button id="study-archive" type="button" class="text-action" hidden>归档本次研究</button></div><p id="study-notice" role="status"></p>' +
+    '<button id="study-stop" type="button" class="action ghost" hidden>停止</button><button id="study-archive" type="button" class="text-action" hidden>退出本次研究</button></div><p id="study-notice" role="status"></p>' +
+    '<details id="study-history"><summary>历史使用记录</summary><div id="study-history-list"></div></details>' +
     '<section id="study-task" hidden><div class="study-head"><h3>阅读与研究进度</h3><span id="study-count"></span></div><progress id="study-progress" max="1" value="0"></progress><p id="study-stage" role="status"></p>' +
     '<section id="study-cards"><h3>论文阅读卡片</h3><div id="study-card-list"></div><nav id="card-pages" class="pick-pages"></nav></section>' +
     '<form id="supplement-form" hidden><label>论文编号（P 后的数字）<input id="supplement-index" type="number" min="1"></label><label>摘要来源网址<input id="supplement-url" type="url"></label>' +
@@ -174,11 +175,13 @@
       for (const f of study.fields) list.append(node("dt", f), node("dd", c.fields[f]));
       d.append(node("blockquote", c.quote), link(c.provider, c.source), list);
     }
+    if (c.status === "missing" && (c.paper.url || c.paper.doi))
+      d.append(link("查看论文出处", c.paper.url || "https://doi.org/" + c.paper.doi));
     if (c.note) d.append(node("p", c.note));
     return d;
   }
-  function pointId(ideaNumber, pointNumber) {
-    return "report-" + ideaNumber + "-point-" + pointNumber;
+  function pointId(ideaNumber, pointNumber, prefix) {
+    return prefix + "report-" + ideaNumber + "-point-" + pointNumber;
   }
   function showPoint(id) {
     const heading = document.getElementById(id);
@@ -187,7 +190,7 @@
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });
   }
-  function summaryBody(ideaNumber, points) {
+  function summaryBody(ideaNumber, points, prefix) {
     const group = node("tbody");
     const label = node("th", "创新点 " + ideaNumber);
     label.scope = "rowgroup";
@@ -201,6 +204,16 @@
       return group;
     }
     label.rowSpan = points.length;
+    if (points.length === 1) {
+      const open = node("button", label.textContent);
+      open.type = "button";
+      open.className = "point-index";
+      const id = pointId(ideaNumber, 1, prefix);
+      open.setAttribute("aria-controls", id);
+      open.setAttribute("aria-label", "查看创新点 " + ideaNumber + " 详文");
+      open.onclick = () => showPoint(id);
+      label.replaceChildren(open);
+    }
     points.forEach((point, i) => {
       const row = node("tr");
       if (i === 0) row.append(label);
@@ -208,16 +221,19 @@
         const cell = node("td"),
           copy = node("div");
         copy.className = "comparison-copy";
-        const number = node(column === 0 ? "button" : "span", i + 1 + ".");
-        number.className = "point-index";
-        if (column === 0) {
-          const id = pointId(ideaNumber, i + 1);
-          number.type = "button";
-          number.setAttribute("aria-label", "查看创新点 " + ideaNumber + " 第 " + (i + 1) + " 项详文");
-          number.setAttribute("aria-controls", id);
-          number.onclick = () => showPoint(id);
-        }
-        copy.append(number, node("span", point[field]));
+        if (points.length > 1) {
+          const number = node(column === 0 ? "button" : "span", i + 1 + ".");
+          number.className = "point-index";
+          if (column === 0) {
+            const id = pointId(ideaNumber, i + 1, prefix);
+            number.type = "button";
+            number.setAttribute("aria-label", "查看创新点 " + ideaNumber + " 第 " + (i + 1) + " 项详文");
+            number.setAttribute("aria-controls", id);
+            number.onclick = () => showPoint(id);
+          }
+          copy.append(number);
+        } else copy.classList.add("single-point");
+        copy.append(node("span", point[field]));
         cell.append(copy);
         row.append(cell);
       }
@@ -225,13 +241,20 @@
     });
     return group;
   }
-  function detailPoints(ideaNumber, points) {
+  function detailPoints(ideaNumber, points, prefix) {
     const details = node("details");
     details.className = "report-points";
-    details.append(node("summary", "逐项说明（" + points.length + "）"));
+    details.append(
+      node("summary", points.length === 1 ? "方案说明" : "逐项说明（" + points.length + "）"),
+    );
     points.forEach((point, i) => {
-      const heading = node("h4", "创新点 " + ideaNumber + " · 第 " + (i + 1) + " 项");
-      heading.id = pointId(ideaNumber, i + 1);
+      const heading = node(
+        "h4",
+        points.length === 1
+          ? "创新点 " + ideaNumber
+          : "创新点 " + ideaNumber + " · 第 " + (i + 1) + " 项",
+      );
+      heading.id = pointId(ideaNumber, i + 1, prefix);
       heading.tabIndex = -1;
       const dl = node("dl");
       for (const field of study.pointFields) dl.append(node("dt", field), node("dd", point[field]));
@@ -253,7 +276,9 @@
     $("#study-start").hidden = !terminal;
     $("#study-start").disabled = running || !db.size();
     $("#study-resume").hidden = terminal || j.status === "needs_abstract" || running;
-    $("#study-archive").hidden = terminal || running;
+    $("#study-stop").hidden = !j || !["running", "paused"].includes(j.status);
+    $("#study-archive").hidden = !j;
+    if ($("#study-history").open) refreshHistory().catch((e) => note(e.message));
     if (!j) return;
     $("#study-stage").textContent =
       j.stage +
@@ -278,7 +303,15 @@
       cardPage = p;
       queue();
     });
-    const root = $("#study-ideas");
+    await renderReport(
+      j,
+      $("#study-ideas"),
+      $("#study-summary table"),
+      "",
+      () => turn === stamp && showing,
+    );
+  }
+  async function renderReport(j, root, table, prefix, valid) {
     const version = j.id + "|" + j.ideas.length;
     if (root.dataset.version === version) return;
     const groups = j.ideas.map(study.reportPoints);
@@ -286,7 +319,10 @@
     for (const [i, idea] of j.ideas.entries()) {
       const section = node("section");
       section.className = "idea-result";
-      section.append(node("h3", "创新点 " + (i + 1) + " · " + idea.标题), detailPoints(i + 1, groups[i]));
+      section.append(
+        node("h3", "创新点 " + (i + 1) + " · " + idea.标题),
+        detailPoints(i + 1, groups[i], prefix),
+      );
       const dl = node("dl");
       for (const k of study.ideaFields.slice(1)) dl.append(node("dt", k), node("dd", idea[k]));
       section.append(dl);
@@ -294,7 +330,7 @@
       const cards = await Promise.all(
         idea.证据.map((ref) => db.read("cards", [j.id, Number(ref.slice(1)) - 1])),
       );
-      if (turn !== stamp || !showing) return;
+      if (!valid()) return;
       cards.forEach((card, n) => {
         if (card)
           sources.append(
@@ -305,14 +341,132 @@
       section.append(sources);
       reports.append(section);
     }
-    const table = $("#study-summary table");
+    if (!valid()) return;
     table.replaceChildren(
       table.tHead,
-      ...Array.from({ length: 3 }, (_, i) => summaryBody(i + 1, groups[i])),
+      ...Array.from({ length: 3 }, (_, i) => summaryBody(i + 1, groups[i], prefix)),
     );
     root.replaceChildren(reports);
     root.dataset.version = version;
   }
+  const historyPanel = $("#study-history"),
+    historyList = $("#study-history-list");
+  let historyVersion = 0;
+  async function showHistoryRun(box, j, page = 0) {
+    const token = (box.renderToken || 0) + 1;
+    box.renderToken = token;
+    box.cardPage = page;
+    const valid = () => box.open && historyPanel.open && box.isConnected && box.renderToken === token;
+    const content = node("div"),
+      list = node("div"),
+      pager = node("nav");
+    pager.className = "pick-pages";
+    const cards = await study.readCards(j.id, page * 8, 8);
+    if (!valid()) return;
+    list.append(...cards.map((c, i) => showCard(c, page * 8 + i)));
+    content.append(
+      node("p", j.stage + " · 已读摘要 " + j.read + " · 跳过 " + j.missing + " · 共 " + j.total + " 篇"),
+      node("h3", "论文阅读卡片"),
+      list,
+      pager,
+    );
+    pages(pager, page, j.cursor, 8, (n) => showHistoryRun(box, j, n).catch((e) => note(e.message)));
+    if (j.ideas.length) {
+      const wrap = node("div"),
+        table = node("table"),
+        reports = node("div");
+      wrap.className = "comparison-scroll";
+      table.className = "comparison-table";
+      table.setAttribute("aria-label", "历史研究记录");
+      table.append($("#study-summary thead").cloneNode(true));
+      wrap.append(table);
+      content.append(node("h3", "研究记录"), wrap, reports);
+      await renderReport(j, reports, table, "history-" + j.id + "-", valid);
+    }
+    if (!valid()) return;
+    if (j.status === "done" && j.ideas.length === 3) {
+      const b = node("button", "下载完整报告（Markdown）");
+      b.type = "button";
+      b.className = "action ghost";
+      b.onclick = () => action(() => study.download(j));
+      content.append(b);
+    }
+    box.lastElementChild.replaceWith(content);
+    box.displayed = j.updated || j.created;
+  }
+  async function refreshHistory() {
+    if (!historyPanel.open) return;
+    const version = ++historyVersion;
+    const runs = await db.transaction(["runs"], "readonly", (tx) =>
+      db.request(tx.objectStore("runs").getAll()),
+    );
+    if (!historyPanel.open || version !== historyVersion) return;
+    const legacy = window.AtlasLegacy?.entries() || [];
+    historyList.querySelector(".empty-history")?.remove();
+    for (const j of runs.sort((a, b) => a.created - b.created)) {
+      let box = document.getElementById("history-run-" + j.id);
+      if (!box) {
+        box = node("details");
+        box.id = "history-run-" + j.id;
+        box.className = "history-entry";
+        box.append(node("summary"), node("div"));
+        historyList.prepend(box);
+        box.ontoggle = () => {
+          if (box.open) showHistoryRun(box, box.study).catch((e) => note(e.message));
+        };
+      }
+      box.study = j;
+      box.firstElementChild.textContent =
+        (j.focus || "所选论文") +
+        " · " +
+        j.total +
+        " 篇 · " +
+        new Date(j.created).toLocaleString("zh-CN") +
+        " · " +
+        j.stage;
+      if (box.open && box.displayed !== (j.updated || j.created)) {
+        showHistoryRun(box, j, box.cardPage || 0).catch((e) => note(e.message));
+      }
+    }
+    for (const rec of legacy) {
+      if (document.getElementById("history-legacy-" + rec.id)) continue;
+      const box = node("details"),
+        content = node("div");
+      box.id = "history-legacy-" + rec.id;
+      box.className = "history-entry";
+      box.append(node("summary", "读取旧版材料 · " + (rec.date || "原浏览器记录")), content);
+      box.ontoggle = async () => {
+        if (!box.open || box.loaded) return;
+        content.textContent = "正在读取旧版材料…";
+        try {
+          const key = ["legacy", rec.id],
+            cached = await db.read("steps", key);
+          const saved = cached || (await AtlasLegacy.read(rec));
+          if (!cached && saved.text) await db.put("steps", key, saved);
+          content.replaceChildren(
+            node("p", saved.label + " · " + saved.stage),
+            node("pre", saved.text || "暂未生成材料"),
+          );
+          box.loaded = Boolean(saved.text);
+        } catch (e) {
+          content.textContent = e.message;
+        }
+      };
+      historyList.append(box);
+    }
+    if (!historyList.childElementCount) {
+      const empty = node("p", "还没有研究记录。");
+      empty.className = "empty-history";
+      historyList.append(empty);
+    }
+  }
+  historyPanel.ontoggle = () => {
+    if (historyPanel.open) refreshHistory().catch((e) => note(e.message));
+    else {
+      ++historyVersion;
+      historyList.replaceChildren();
+    }
+  };
   function queue() {
     if (!showing) return;
     if (drawing) {
@@ -369,10 +523,11 @@
       await useConfig();
       await study.resume();
     });
+  $("#study-stop").onclick = () => action(() => study.stop(last?.id));
   $("#study-archive").onclick = () =>
     action(async () => {
-      await study.archive();
-      note("本次研究已归档，可以开始新的研究。");
+      await study.archive(last?.id);
+      note("已退出，可在下方历史使用记录中查看本次材料。");
     });
   $("#study-download").onclick = () => action(() => study.download(last));
   $("#study-picks").ontoggle = () => preview().catch((e) => note(e.message));

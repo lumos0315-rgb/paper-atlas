@@ -211,6 +211,34 @@ input[data-pick],
 .idea-result {
   border-left: 4px solid #337e6b;
 }
+.comparison-copy.single-point {
+  display: block;
+}
+#study-history {
+  margin-top: 1.25rem;
+  border-top: 1px solid #ccded6;
+  padding-top: 1rem;
+}
+#study-history summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.history-entry {
+  margin-top: 0.7rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #d1e0da;
+  border-radius: 8px;
+}
+.history-entry > summary {
+  color: #345e53;
+}
+.history-entry pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.history-entry > div {
+  min-width: 0;
+}
 #study-summary {
   margin: 1.45rem 0 1.25rem;
 }

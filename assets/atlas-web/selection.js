@@ -64,29 +64,35 @@
     for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
     return h & 127;
   };
-  async function select(ids, on) {
-    await ready();
+  async function updatePicked(tx, ids, on) {
     const buckets = new Map();
     for (const id of ids) {
       const k = bucketOf(id);
       if (!buckets.has(k)) buckets.set(k, []);
       buckets.get(k).push(id);
     }
-    await transaction(["picked"], "readwrite", async (tx) => {
-      const store = tx.objectStore("picked");
-      await Promise.all(
-        [...buckets].map(async ([k, changes]) => {
-          const set = new Set((await request(store.get(k))) || []);
-          for (const id of changes)
-            if (on) set.add(id);
-            else set.delete(id);
-          await request(set.size ? store.put([...set], k) : store.delete(k));
-        }),
-      );
-    });
-    for (const id of ids)
+    const store = tx.objectStore("picked");
+    await Promise.all(
+      [...buckets].map(async ([k, changes]) => {
+        const set = new Set((await request(store.get(k))) || []);
+        for (const id of changes)
+          if (on) set.add(id);
+          else set.delete(id);
+        await request(set.size ? store.put([...set], k) : store.delete(k));
+      }),
+    );
+  }
+  async function refreshPicked() {
+    channel?.postMessage("selection");
+    await load();
+  }
+  async function select(ids, on) {
+    await ready();
+    await transaction(["picked"], "readwrite", (tx) => updatePicked(tx, ids, on));
+    for (const id of ids) {
       if (on) picked.add(id);
       else picked.delete(id);
+    }
     version++;
     paint();
     channel?.postMessage("selection");
@@ -115,8 +121,17 @@
   }
   channel?.addEventListener("message", (e) => {
     if (e.data === "selection") load().catch(() => {});
+    else if (e.data?.control) dispatchControl(e.data.control);
     else window.dispatchEvent(new Event("atlas-study-progress"));
   });
+  function dispatchControl(id) {
+    window.dispatchEvent(new CustomEvent("atlas-study-control", { detail: id }));
+    window.dispatchEvent(new Event("atlas-study-progress"));
+  }
+  function notifyControl(id) {
+    channel?.postMessage({ control: id });
+    dispatchControl(id);
+  }
   function notify() {
     channel?.postMessage("study");
     window.dispatchEvent(new Event("atlas-study-progress"));
@@ -208,6 +223,9 @@
     request,
     transaction,
     notify,
+    notifyControl,
+    updatePicked,
+    refreshPicked,
     ids: () => [...picked],
     has: (id) => picked.has(id),
     size: () => picked.size,

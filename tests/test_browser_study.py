@@ -431,6 +431,13 @@ def test_selected_abstracts_navigation_resume_and_download(tmp_path, monkeypatch
             page.wait(
                 "AtlasStudy.current().then(x=>x?.status==='done'&&x.read===1&&x.missing===1)"
             )
+            page.js("window.fetch=()=>Promise.reject(new TypeError('Failed to fetch'))")
+            page.js("document.querySelector('#model-config').requestSubmit()")
+            page.wait(
+                "document.querySelector('#connection-note').textContent.includes('OPTIONS')"
+            )
+            note = page.js("document.querySelector('#connection-note').textContent")
+            assert api + "/v1/models" in note and "401" in note and "HTTPS" in note
             assert not page.errors, page.errors
         finally:
             proc.terminate()

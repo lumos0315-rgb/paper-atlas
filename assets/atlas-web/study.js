@@ -81,7 +81,15 @@
         " 和请求头 Authorization、Content-Type。"
       );
     } catch {
-      return "浏览器无法到达模型地址。请核对网址、HTTPS 证书、服务器是否开机，以及这台电脑是否能访问该网络。";
+      return (
+        "浏览器未能读取模型接口。请用这台电脑打开 " +
+        base +
+        "/models。" +
+        "如果显示 401 或模型列表，地址可达，请管理员放行网页来源 " +
+        location.origin +
+        " 的跨域预检 OPTIONS 和请求头 Authorization、Content-Type。" +
+        "如果网址打不开，请检查网络、HTTPS 证书和模型服务是否在线。"
+      );
     }
   }
   async function api(path, body, signal) {
